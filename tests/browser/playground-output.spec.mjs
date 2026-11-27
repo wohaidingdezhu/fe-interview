@@ -118,3 +118,18 @@ console.debug('新的调试信息', { count: 2 });`);
   await expect(output).toContainText('"count": 2');
   await expect(page.locator('.console-lines')).not.toContainText('旧调试信息');
 });
+
+test('断言失败显示在页面控制台，断言成功不产生错误', async ({ page }) => {
+  await page.goto('/?article=closure');
+  const editor = page.getByRole('textbox', { name: 'JavaScript 代码编辑器' });
+  await editor.fill(`console.assert(true, '不应出现');
+console.assert(false, '数量不符', { actual: 2 });
+console.log('继续执行');`);
+  await page.getByRole('button', { name: /运行/ }).click();
+  const errors = page.locator('.console-error');
+  await expect(errors).toHaveCount(1);
+  await expect(errors).toContainText('数量不符');
+  await expect(errors).toContainText('"actual": 2');
+  await expect(page.locator('.console-log')).toContainText('继续执行');
+  await expect(page.locator('.console-lines')).not.toContainText('不应出现');
+});

@@ -49,6 +49,11 @@ export const createRunnerDocument = (code: string, channel: string) => {
         post(level === 'debug' ? 'log' : level, values.map(format));
       };
     }
+    const assertConsole = console.assert.bind(console);
+    console.assert = (condition, ...values) => {
+      assertConsole(condition, ...values);
+      if (!condition) post('error', ['Assertion failed:', ...values.map(format)]);
+    };
     const clearConsole = console.clear.bind(console);
     console.clear = () => { clearConsole(); post('clear', []); };
     window.addEventListener('error', (event) => post('error', [event.error ? format(event.error) : event.message]));
