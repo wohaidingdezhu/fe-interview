@@ -6,7 +6,7 @@ description: "收录前端构建、工程化与 Electron 桌面应用面试题�
 kind: "知识文章"
 tags: ["Webpack","Vite","工程化"]
 addedAt: "2026-10-08"
-updatedAt: "2026-11-18"
+updatedAt: "2026-12-03"
 order: 106
 status: draft
 quality: complete
@@ -373,5 +373,165 @@ Preload 是在渲染进程中、页面脚本运行前执行的脚本。启用上
 **追问**：把代码放进 ASAR 就能保护密钥吗？不能。ASAR 是应用资源归档格式，不是可靠的加密或保密方案；不要在客户端包中放置需要保密的服务端密钥。
 
 参考：[Electron 分发概览](https://www.electronjs.org/docs/latest/tutorial/distribution-overview) · [代码签名](https://www.electronjs.org/docs/latest/tutorial/code-signing) · [应用更新](https://www.electronjs.org/docs/latest/tutorial/updates) · [ASAR 归档](https://www.electronjs.org/docs/latest/tutorial/asar-archives)。
+
+---
+
+## Q427｜Electron 的 MessagePort 和普通 IPC 有什么区别？
+
+适用：多窗口通信、持续的数据流与需要独立消息通道的场景。
+
+**面试回答**：普通的 `invoke` / `handle` 适合一次请求和一次响应；`send` / `on` 适合单向通知。`MessageChannel` 则创建一对关联的端口，两端拿到各自端口后，可以通过该通道持续交换消息。主进程使用 `MessageChannelMain` / `MessagePortMain`，渲染进程使用网页侧的 `MessageChannel` / `MessagePort`。
+
+例如两个窗口需要交换一串处理进度：主进程先验证双方身份，再把端口分别转交给对应窗口，双方通过端口通信。端口要随窗口或任务结束而关闭，并处理对端退出；持续传输还需要考虑消息量、背压和取消，不能假定端口天然解决性能问题。
+
+**追问**：可以用 `invoke` 把端口作为普通参数传过去吗？不可以。Electron 提供 `ipcRenderer.postMessage` 和 `webContents.postMessage` 的 transfer 参数来转移端口；消息本身仍需符合序列化规则。给页面端口相当于授予该通道的通信能力，应限制发送对象和消息内容。
+
+参考：[Electron MessagePort 指南](https://www.electronjs.org/docs/latest/tutorial/message-ports) · [ipcRenderer.postMessage](https://www.electronjs.org/docs/latest/api/ipc-renderer#ipcrendererpostmessagechannel-message-transfer)。
+
+---
+
+## Q428｜Electron 怎样处理单实例、窗口关闭和应用退出？
+
+适用：桌面应用生命周期及重复启动处理。
+
+**面试回答**：应用启动时可调用 `app.requestSingleInstanceLock()`；获取锁失败的实例通常退出，已有实例监听 `second-instance`，根据需要恢复最小化窗口、显示并聚焦。不要假定第二次启动参数的顺序一定不变，需要可靠传递额外数据时可使用该 API 提供的 `additionalData`，并在接收后校验。
+
+关闭一个窗口不等于退出整个应用。常见做法是在 `window-all-closed` 中按平台决定是否 `app.quit()`；macOS 应用也可能在窗口全部关闭后继续运行，并在 `activate` 时重新创建窗口。关闭事件、退出事件和应用因系统关机退出的行为有差异，要按目标平台验证，不能假设每条退出路径都能执行完整清理。
+
+**追问**：锁是对所有同名应用全局生效吗？锁与应用的 `userData` 目录有关；不同用户数据目录可以运行独立实例。文件和深链接打开还要结合平台的 `open-file`、`open-url` 等事件处理，尤其注意注册时机及窗口尚未准备好的情况。
+
+参考：[Electron app API](https://www.electronjs.org/docs/latest/api/app) · [进程模型](https://www.electronjs.org/docs/latest/tutorial/process-model)。
+
+---
+
+## Q429｜Electron 如何订阅下载进度并避免重复监听？
+
+适用：主进程向 React 窗口推送下载或处理进度。
+
+**面试回答**：主进程向目标窗口的 `webContents` 推送进度，Preload 监听固定通道，再把必要的业务数据交给页面。订阅接口应返回取消订阅函数；React 在 `useEffect` 的清理函数中调用它，避免组件重新挂载后重复收到消息。
+
+```javascript
+// preload.js：只暴露固定通道，并隐藏 IPC 事件对象
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('desktop', {
+  onDownloadProgress: (callback) => {
+    const listener = (_event, progress) => callback(progress);
+    ipcRenderer.on('download:progress', listener);
+    return () => ipcRenderer.removeListener('download:progress', listener);
+  },
+});
+```
+
+```javascript
+// React 组件中的 effect
+useEffect(() => {
+  const unsubscribe = window.desktop.onDownloadProgress((progress) => {
+    setProgress(progress);
+  });
+  return unsubscribe;
+}, []);
+```
+
+**追问**：为什么不直接把 `ipcRenderer.on` 或回调的 event 对象传给页面？这会暴露过多 Electron IPC 能力。还应根据任务 ID 区分并发下载，校验主进程收到的请求参数，并在窗口销毁、任务结束或取消时停止推送；进度通知和最终成功、失败结果也应区分。
+
+参考：[Electron IPC 指南](https://www.electronjs.org/docs/latest/tutorial/ipc) · [Electron 安全指南](https://www.electronjs.org/docs/latest/tutorial/security#20-do-not-expose-electron-apis-to-untrusted-web-content)。
+
+---
+
+## Q430｜Electron 中打开外部链接和申请系统权限要注意什么？
+
+适用：应用内展示网页、打开外部链接和申请摄像头等权限的场景。
+
+**面试回答**：先区分应用内导航与交给系统打开的链接。对于不需要导航的窗口，应限制页面跳转和新窗口创建；需要打开外部链接时，在主进程解析 URL，按业务限制协议、可信目标和调用来源，再决定是否调用 `shell.openExternal`。不能把页面传入的任意字符串直接交给系统打开，因为它可能触发系统注册的其他协议或程序。
+
+加载远程内容的 session 要明确处理权限检查和请求，例如针对来源、权限类型与业务场景做允许或拒绝，并向用户说明用途。不要依赖通用权限弹窗等同于业务授权；新窗口、子框架与页面导航后来源变化也要纳入判断。
+
+**追问**：只用 `url.startsWith('https://example.com')` 检查够吗？不够，它可能把 `https://example.com.attacker.example` 当成可信地址。应使用 URL 解析器，检查实际协议和 origin 等字段，并按需要核对路径；允许列表还要结合具体业务维护。
+
+参考：[Electron 安全指南](https://www.electronjs.org/docs/latest/tutorial/security) · [session API](https://www.electronjs.org/docs/latest/api/session)。
+
+---
+
+## Q431｜Electron 渲染进程崩溃后怎么排查和恢复？
+
+适用：窗口白屏、渲染进程崩溃或内存不足的排查。
+
+**面试回答**：先区分页面 JavaScript 异常、页面加载失败和渲染进程退出，它们需要不同的恢复方式。主进程可监听窗口 `webContents` 的 `render-process-gone`，记录退出原因、退出码、应用版本、平台和发生时的业务上下文；按需结合崩溃报告和符号化定位原因。其他子进程退出可关注 `child-process-gone`。
+
+恢复时先考虑用户数据：定期保存可恢复的编辑状态，提示用户再重载或重建窗口；重试要有限次或退避，避免启动即崩溃导致无限循环。日志和崩溃报告可能包含敏感信息，应控制采集范围，并按产品要求征得用户同意。
+
+**追问**：收到 `render-process-gone` 一定意味着程序缺陷吗？不一定；原因可能包括崩溃、内存不足或进程被终止。应结合事件的 `reason`、系统环境和日志判断。重载也无法凭空恢复此前只存在于崩溃进程内存中的内容。
+
+参考：[Electron 崩溃报告指南](https://www.electronjs.org/docs/latest/tutorial/crash-reporting) · [webContents API](https://www.electronjs.org/docs/latest/api/web-contents)。
+
+---
+
+## Q432｜Electron 怎样保护本地保存的令牌或敏感信息？
+
+适用：桌面应用需要在本机持久化用户凭据的场景。
+
+**面试回答**：尽量减少本地保存的敏感数据，避免把服务端长期密钥、令牌或个人数据写进前端资源、日志或崩溃报告。需要持久化时，可由主进程结合系统凭据存储或 Electron `safeStorage` 保护落盘数据，页面只通过窄 IPC 接口请求业务操作。加密数据仍要处理退出登录、过期、吊销和删除。
+
+`safeStorage` 的保护依赖操作系统与实际密钥提供方，部署时要检测可用性并处理失败；Linux 环境可能缺少合适的密钥服务，不能假设所有机器都有同样的保护。查阅当前 Electron 版本的 API：新版提供异步接口；同步接口的弃用和移除计划需按目标版本核对。
+
+**追问**：用了系统加密，恶意页面就拿不到令牌了吗？不能这样保证。如果页面能通过宽泛的 IPC 接口直接读取令牌，或者能让主进程执行任意请求，加密落盘也无法阻止这类滥用。要同时限制暴露能力、校验消息来源、降低令牌权限并遵循平台安全模型。
+
+参考：[Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage) · [Electron 安全指南](https://www.electronjs.org/docs/latest/tutorial/security)。
+
+---
+
+## Q433｜Electron 如何安全处理文件选择与大文件操作？
+
+适用：桌面应用打开、处理和导出用户文件。
+
+**面试回答**：页面调用 Preload 暴露的具体业务方法，主进程校验发送方和参数后，使用系统对话框让用户选择文件；用户取消是正常结果。文件操作应限制在用户授权的范围，并检查文件类型、大小和操作结果；文件选择器的后缀筛选只是辅助，不能代替内容校验。
+
+大文件不要默认一次读入内存再通过 IPC 传给页面。可按业务在主进程或独立工作进程中使用流分块处理，控制并发和缓冲，并向界面发送必要的进度。设计取消、失败重试和清理：取消后关闭资源，写入失败时保留可识别的状态，完成前不要把临时结果误认为完整文件。
+
+**追问**：路径以允许目录开头就一定安全吗？不能仅做字符串前缀判断，还需考虑路径规范化、目录边界、符号链接以及检查与使用之间的变化。不同平台和权限模型差异较大，应根据实际操作设计权限边界并测试；不要把任意路径读写能力直接暴露给页面。
+
+参考：[Electron 文件对话框](https://www.electronjs.org/docs/latest/api/dialog) · [Electron IPC 指南](https://www.electronjs.org/docs/latest/tutorial/ipc) · [Node.js 流](https://nodejs.org/api/stream.html)。
+
+---
+
+## Q434｜Electron 深链接如何处理冷启动与已运行状态？
+
+适用：从浏览器或其他应用通过自定义协议打开桌面应用。
+
+**面试回答**：注册协议处理后，要分别处理应用尚未启动的冷启动，以及应用已经运行时再次打开链接。macOS 使用 `open-url` 事件时，应在应用启动早期注册监听，避免错过启动 URL；Windows 等平台的参数处理与单实例机制不同，应结合对应平台的启动参数和 `second-instance` 事件实现并测试。
+
+链接可能先于窗口创建完成到达，可以在主进程暂存经过校验的待处理请求，等窗口与页面准备好后再交给对应业务处理。要考虑重复打开、窗口关闭、登录状态变化和请求过期，明确是否排队、去重或拒绝。
+
+**追问**：只要使用了自己注册的协议，就可以信任链接参数吗？不能。其他程序或网页也可能发起链接，应解析并验证协议、路径与参数，限制能触发的操作；涉及账号、文件或其他敏感动作时，还需要正常的身份验证和授权。不要把深链接当成证明用户身份的凭据，也不要在日志中泄露敏感参数。
+
+参考：[Electron 深链接指南](https://www.electronjs.org/docs/latest/tutorial/launch-app-from-url-in-another-app) · [Electron app API](https://www.electronjs.org/docs/latest/api/app) · [安全指南](https://www.electronjs.org/docs/latest/tutorial/security)。
+
+---
+
+## Q435｜Electron 原生模块为什么会加载失败？如何排查？
+
+适用：使用 SQLite、图像处理等包含原生 Node.js 插件的桌面应用。
+
+**面试回答**：原生模块包含为特定运行环境编译的二进制文件。Electron 内置的 Node.js 运行环境与系统 Node.js 可能使用不同的 ABI，所以在普通 Node.js 中安装成功，并不代表 Electron 一定能加载；常见现象是 `NODE_MODULE_VERSION` 不匹配。先核对 Electron 版本、模块版本、操作系统和 CPU 架构，再查看模块是否提供匹配的预编译文件；需要时用 `@electron/rebuild` 为项目使用的 Electron 版本重新构建。Electron Forge 在开发和制作发行包时会自动使用该工具，但仍应验证目标平台产物。
+
+Electron 升级后，应重新检查依赖的兼容性并在目标系统上验证。打包后才失败时，还要检查原生二进制及其依赖是否被正确包含、解包和加载；分别测试开发模式与真实安装包，不能只看构建是否成功。
+
+**追问**：用了 Node-API 就完全不需要考虑兼容性吗？不能这样保证。Node-API 为遵循其 ABI 稳定约定的插件提供跨 Node.js 版本的兼容性，但操作系统、CPU 架构、外部原生库及所用 Node-API 版本仍可能限制可用范围，具体要看模块的实现和发行产物。
+
+参考：[Electron 原生模块](https://www.electronjs.org/docs/latest/tutorial/using-native-node-modules) · [Node-API ABI 稳定性](https://nodejs.org/api/n-api.html#implications-of-abi-stability) · [Electron ASAR](https://www.electronjs.org/docs/latest/tutorial/asar-archives)。
+
+---
+
+## Q436｜Electron 应用应该怎样做自动化测试？
+
+适用：需要验证页面、主进程、IPC 和打包结果的桌面应用。
+
+**面试回答**：可以分层测试：业务计算和数据处理用单元测试；主进程的参数校验、权限判断与 IPC 处理逻辑用集成测试；关键用户流程再启动真实 Electron 应用做端到端测试，验证页面操作经过 Preload 和 IPC 到达主进程后的结果。负面场景也要覆盖，例如非法参数、未授权来源、用户取消选择和主进程返回错误。
+
+Electron 官方指南介绍了 Playwright 的 Electron 支持：使用 `_electron.launch` 启动应用，`firstWindow()` 获取窗口进行页面交互，测试结束后关闭应用。该支持目前标为实验性，应结合项目使用的版本检查兼容性。原生系统对话框由主进程直接调用，Playwright 不会像网页弹窗一样自动拦截；自动化测试可以在主进程替换对话框返回值，同时保留目标系统上的安装包和真实对话框验收。
+
+**追问**：网页端测试都通过了，是否就能证明桌面应用没问题？不能。普通浏览器测试无法完整覆盖 Electron 的进程边界、系统权限、原生依赖和打包行为；同时，端到端测试也不能代替对异常分支的细粒度验证。应按风险选择测试层次，并在支持的平台验证安装包。
+
+参考：[Electron 自动化测试](https://www.electronjs.org/docs/latest/tutorial/automated-testing) · [Playwright Electron API](https://playwright.dev/docs/api/class-electron) · [Electron 安全指南](https://www.electronjs.org/docs/latest/tutorial/security)。
 
 ---
