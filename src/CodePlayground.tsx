@@ -31,6 +31,7 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
   const channelRef = useRef(`playground-${Math.random().toString(36).slice(2)}`);
   const sequenceRef = useRef(0);
   const draftReadFailedRef = useRef(true);
+  const savedDraftsRef = useRef<Partial<Record<Language, string | null>>>({});
   const [language, setLanguage] = useState<Language>('JavaScript');
   const [drafts, setDrafts] = useState<Partial<Record<Language, string>>>({});
   const [saveMessage, setSaveMessage] = useState('');
@@ -43,10 +44,13 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
   useEffect(() => {
     try {
       const next: Partial<Record<Language, string>> = {};
+      const savedDrafts: Partial<Record<Language, string | null>> = {};
       for (const name of Object.keys(templates) as Language[]) {
         const saved = localStorage.getItem(`fe-playground:v1:${draftScope}:${name}`);
+        savedDrafts[name] = saved;
         if (saved !== null) next[name] = saved;
       }
+      savedDraftsRef.current = savedDrafts;
       draftReadFailedRef.current = false;
       setDrafts(next);
       setSaveMessage('草稿保存在当前浏览器');
@@ -64,7 +68,14 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
       return;
     }
     try {
-      localStorage.setItem(`fe-playground:v1:${draftScope}:${language}`, value);
+      const key = `fe-playground:v1:${draftScope}:${language}`;
+      const latest = localStorage.getItem(key);
+      if (latest !== savedDraftsRef.current[language] && latest !== value) {
+        setSaveMessage('其他页面已更新此草稿，为避免覆盖，本次编辑仅保留在当前页面；请先复制后刷新');
+        return;
+      }
+      localStorage.setItem(key, value);
+      savedDraftsRef.current[language] = value;
       setSaveMessage('草稿保存在当前浏览器');
     } catch {
       setSaveMessage('草稿保存失败，代码暂时只保留在页面中');
