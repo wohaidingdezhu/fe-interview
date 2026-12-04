@@ -105,6 +105,13 @@ button.tag:hover, .tag.selected { border-color: #8eaf8f; color: #346d4e; backgro
 .workbench-header h2 { margin:0; color:#f0f6f1; font-size:21px; letter-spacing:-.3px; }
 .workbench-header p { margin:6px 0 0; color:#8fa69a; font-size:10px; }
 .workbench-actions { display:flex; align-items:center; gap:7px; flex-shrink:0; }
+.workbench-language { color:#dce8df; font-size:11px; white-space:nowrap; }
+.workbench-language select { margin-left:5px; padding:7px; border:1px solid #3a5046; border-radius:5px; color:#dce8df; background:#20332b; }
+.workbench-run:disabled { opacity:.55; cursor:not-allowed; }
+.workbench-unavailable { padding:24px; color:#b9c9be; font-size:14px; line-height:1.7; }
+.workbench-input { display:grid; gap:8px; padding:12px 15px; color:#b9c9be; font-size:12px; border-top:1px solid var(--lab-line); }
+.workbench-input textarea { width:100%; min-height:60px; resize:vertical; padding:8px; border:1px solid var(--lab-line); border-radius:5px; color:#dce8df; background:#111d19; font:13px/1.5 monospace; }
+.output-stack[hidden] { display:none; }
 .workbench-actions button { min-height:32px; border-radius:5px; padding:0 11px; font-size:10px; transition:transform .15s,background .15s,border-color .15s; }
 .workbench-actions button:hover { transform:translateY(-1px); }
 .workbench-secondary { border:1px solid #3a5046; background:#20332b; color:#a9bcb0; }

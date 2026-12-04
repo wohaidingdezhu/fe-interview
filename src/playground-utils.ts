@@ -2,7 +2,7 @@ const serialized = (value: string) => {
   return JSON.stringify(value).replace(/</g, '\\u003c');
 };
 
-export const createRunnerDocument = (code: string, channel: string) => {
+export const createRunnerDocument = (code: string, channel: string, input = '') => {
   const safeCode = serialized(code);
   const safeChannel = serialized(channel);
   return `<!doctype html>
@@ -20,6 +20,7 @@ export const createRunnerDocument = (code: string, channel: string) => {
   <div id="app"></div>
   <script>
     const CHANNEL = ${safeChannel};
+    window.stdin = ${serialized(input)};
     const post = (level, values) => parent.postMessage({ source: 'fe-js-playground', channel: CHANNEL, level, values }, '*');
     const format = (value) => {
       if (typeof value === 'string') return value;
@@ -68,7 +69,7 @@ export const createRunnerDocument = (code: string, channel: string) => {
 </html>`;
 };
 
-export const nextRunner = (currentKey: number, code: string, channel: string) => {
+export const nextRunner = (currentKey: number, code: string, channel: string, input = '') => {
   if (!Number.isSafeInteger(currentKey) || currentKey < 0) throw new RangeError('运行序号必须是非负安全整数');
-  return { key: currentKey + 1, document: createRunnerDocument(code, channel) };
+  return { key: currentKey + 1, document: createRunnerDocument(code, channel, input) };
 };

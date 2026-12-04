@@ -4094,5 +4094,89 @@
     "sources": ["https://www.electronjs.org/docs/latest/tutorial/automated-testing", "https://playwright.dev/docs/api/class-electron", "https://www.electronjs.org/docs/latest/tutorial/security"],
     "technologyVersion": "Electron 自动化测试与系统对话框",
     "reviewedAt": "2026-12-03"
+  },
+  "Q437": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.electronjs.org/docs/latest/api/session", "https://www.electronjs.org/docs/latest/api/structures/web-preferences", "https://www.electronjs.org/docs/latest/tutorial/security"],
+    "technologyVersion": "Electron session 分区与多账号隔离",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q438": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.electronjs.org/docs/latest/tutorial/process-model", "https://www.electronjs.org/docs/latest/api/utility-process", "https://www.electronjs.org/docs/latest/tutorial/performance"],
+    "technologyVersion": "Electron utilityProcess 与耗时任务",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q439": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q440": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://nodejs.org/api/fs.html#fsreadfilesyncpath-options", "https://pkg.go.dev/fmt#Fscan", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Scanner.html"],
+    "technologyVersion": "JavaScript、Go、Java、Python、C 与 C++ 标准输入输出",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q441": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q442": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q443": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q444": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q445": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q446": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q447": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
+  },
+  "Q448": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "Node.js 机试与原创算法练习",
+    "reviewedAt": "2026-12-03"
   }
 }

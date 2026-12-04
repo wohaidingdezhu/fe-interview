@@ -252,7 +252,7 @@ const App = () => {
         {!inStudy && !article.questionCount && article.section !== 'resources' && <LearningControls itemKey={`a:${article.id}`} learning={learning} />}
         {learning.error && <p role="status">{learning.error}</p>}
         {article.quality === 'incomplete' && <p className="quality-notice" role="note">{article.questionCount > 0 ? '这篇专题尚未完成逐题审核；已审核题目可以单独上线，其余内容继续保留为草稿。' : '这篇知识文章仍待补充和审核，暂不公开发布。'}</p>}
-        {!inStudy && article.category === 'JavaScript' && <ReaderBoundary key={`playground-${article.id}`}><Suspense fallback={<p role="status">正在加载代码运行工具…</p>}><CodePlayground /></Suspense></ReaderBoundary>}
+        {(article.category === 'JavaScript' || article.category === '华为 OD 机试' || article.category === '算法与手写') && <ReaderBoundary key={`playground-${article.id}:${question || location.match(/#(q\d+)$/i)?.[1] || 'article'}`}><Suspense fallback={<p role="status">正在加载代码运行工具…</p>}><CodePlayground draftScope={`${article.id}:${question || location.match(/#(q\d+)$/i)?.[1] || 'article'}`} /></Suspense></ReaderBoundary>}
         <div id="article-reader" ref={readerRef} role="region" aria-label="文章正文" tabIndex={-1}>
           {body.id === article.id && body.error ? <p>
             <span role="status">{body.retrying ? '正在重新加载正文…' : ''}</span>

@@ -535,3 +535,31 @@ Electron 官方指南介绍了 Playwright 的 Electron 支持：使用 `_electro
 参考：[Electron 自动化测试](https://www.electronjs.org/docs/latest/tutorial/automated-testing) · [Playwright Electron API](https://playwright.dev/docs/api/class-electron) · [Electron 安全指南](https://www.electronjs.org/docs/latest/tutorial/security)。
 
 ---
+
+## Q437｜Electron 多账号如何隔离登录状态？
+
+适用：应用中同时打开多个账号、工作区或独立网页的场景。
+
+**面试回答**：Electron 的 `session` 管理页面使用的 Cookie、缓存等浏览数据。创建窗口时可以通过 `webPreferences.partition` 指定会话：相同分区的页面共享会话；不同分区可以分开保存浏览数据。以 `persist:` 开头的分区会持久化，不带该前缀的分区保存在内存中。例如，给两个账号分别分配稳定且不同的持久化分区，可避免它们共用同一份 Cookie。未指定分区时使用默认会话。
+
+退出登录时，除了调用服务端退出或撤销令牌，还要清理对应会话中的相关数据，并处理主进程及应用自己保存的账号状态。清理 API 的范围要按目标 Electron 版本核对：例如 `clearData` 支持按数据类型和来源筛选，但 Cookie 的匹配范围可能比单个 origin 更宽，不能假设只影响精确子域名。执行清理前要确认不会误删其他账号的数据。
+
+**追问**：给每个账号设置不同分区，就完成所有安全隔离了吗？没有。分区主要隔离浏览会话数据；主进程中的共享状态、文件、凭据和 IPC 权限仍需分别控制。还要避免把用户可控的任意分区名直接当成可信账号身份，并测试切换账号、退出和重启后的行为。
+
+参考：[Electron session API](https://www.electronjs.org/docs/latest/api/session) · [WebPreferences](https://www.electronjs.org/docs/latest/api/structures/web-preferences) · [Electron 安全指南](https://www.electronjs.org/docs/latest/tutorial/security)。
+
+---
+
+## Q438｜Electron 的耗时任务如何放到独立进程？
+
+适用：导入大量数据、生成报告或处理可能崩溃的原生模块。
+
+**面试回答**：长时间的同步计算会阻塞所在进程的事件循环；如果放在主进程，还可能影响窗口管理与 IPC 响应。可以由主进程通过 `utilityProcess.fork` 启动独立的工具进程处理任务，再通过消息返回结果和进度。工具进程运行在 Node.js 环境中；需要和渲染进程建立专用通信通道时，也可通过主进程转移 MessagePort。分进程会带来启动、内存和数据传输成本，应先测量，再决定是否复用进程或限制并发。
+
+任务协议应包含任务标识、进度、成功或失败结果，并考虑取消、超时、进程异常退出及资源清理。进程退出后是否自动重试取决于任务是否可安全重复执行；写文件等有副作用的任务应先设计临时文件、恢复或幂等机制，不能无条件重跑。
+
+**追问**：独立进程能完全保证安全，或者让所有操作更快吗？不能。它提供独立的进程与故障边界，但不应因此假定不可信代码自动安全；仍需限制输入、权限和暴露的能力。对小任务，进程启动和传输数据的成本甚至可能超过计算本身；普通异步 I/O 通常也不需要只为了避免阻塞而另起进程。
+
+参考：[Electron 进程模型](https://www.electronjs.org/docs/latest/tutorial/process-model) · [utilityProcess API](https://www.electronjs.org/docs/latest/api/utility-process) · [Electron 性能指南](https://www.electronjs.org/docs/latest/tutorial/performance)。
+
+---

@@ -25,3 +25,10 @@ test('再次运行使用最新编辑代码并递增 iframe key', () => {
   assert.match(second.document,/edited/);assert.doesNotMatch(second.document,/first/);
   assert.throws(()=>nextRunner(-1,'','channel'),RangeError);
 });
+
+test('练习输入传给运行环境并转义脚本结束标签', () => {
+  const document = createRunnerDocument('console.log(stdin)', 'channel', '</script><script>bad()</script>');
+  assert.match(document, /window\.stdin/);
+  assert.doesNotMatch(document, /<script>bad\(\)/);
+  assert.match(document, /\\u003c\/script/);
+});
