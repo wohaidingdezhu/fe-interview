@@ -56,3 +56,46 @@ test('哈希统计、二分边界与区间贪心覆盖并列和空输入', () =>
   assert.equal(call(448, 'maxNonOverlapping([[1,4],[2,3],[3,5]])'), 2);
   assert.equal(call(448, 'maxNonOverlapping([])'), 0);
 });
+
+test('字符串和前缀统计覆盖嵌套、重复、负数和零', () => {
+  assert.equal(call(449, "validParens('a(b(c)d)')"), true);
+  assert.equal(call(449, "validParens(')(')"), false);
+  assert.equal(call(449, "validParens('((')"), false);
+  assert.equal(call(450, "longestUnique('abba')"), 2);
+  assert.equal(call(450, "longestUnique('😀a😀')"), 2);
+  assert.equal(call(450, "longestUnique('')"), 0);
+  assert.equal(call(451, 'countTargetRanges([1,-1,1],1)'), 3);
+  assert.equal(call(451, 'countTargetRanges([0,0],0)'), 3);
+});
+
+test('区域搜索、多源传播和回溯处理不同边界', () => {
+  assert.equal(call(452, 'countRegions([[1,0],[0,1]])'), 2);
+  assert.equal(call(452, 'countRegions([])'), 0);
+  assert.equal(call(453, 'spreadMinutes([[2,0,0]])'), 2);
+  assert.equal(call(453, 'spreadMinutes([[2,1,0]])'), -1);
+  assert.equal(call(453, 'spreadMinutes([[0,2,0]])'), 1);
+  assert.equal(call(453, 'spreadMinutes([[1]])'), 0);
+  assert.deepEqual(call(454, 'pairs([1,2,3])'), [[1,2],[1,3],[2,3]]);
+  assert.deepEqual(call(454, 'pairs([1])'), []);
+});
+
+test('并查集、拓扑排序和带权最短路处理重复、循环及不可达', () => {
+  assert.equal(call(455, 'countGroups(4,[[0,1],[1,2],[0,2]])'), 2);
+  assert.equal(call(455, 'countGroups(0,[])'), 0);
+  assert.deepEqual(call(456, 'taskOrder(3,[[0,1],[0,1],[1,2]])'), [0,1,2]);
+  assert.equal(call(456, 'taskOrder(2,[[0,1],[1,0]])'), null);
+  assert.deepEqual(call(457, 'shortestCosts(4,[[0,1,4],[0,2,1],[2,1,1]],0)'), [0,2,1,-1]);
+  assert.deepEqual(call(457, 'shortestCosts(2,[[0,1,0]],0)'), [0,0]);
+});
+
+test('数据流第 K 大与排序结果一致，背包不会重复选择物品', () => {
+  assert.deepEqual(call(458, 'kthLargestStream([4,2,5,3],2)'), [null,2,4,4]);
+  for (let k = 1; k <= 5; k++) {
+    const data = [3, 1, 3, -1, 5, 0];
+    const expected = data.map((_, i) => i + 1 < k ? null : [...data.slice(0, i + 1)].sort((a, b) => b - a)[k - 1]);
+    assert.deepEqual(call(458, `kthLargestStream(${JSON.stringify(data)},${k})`), expected);
+  }
+  assert.equal(call(459, 'canReachOnce([2,3],4)'), false);
+  assert.equal(call(459, 'canReachOnce([2,3],5)'), true);
+  assert.equal(call(459, 'canReachOnce([],0)'), true);
+});

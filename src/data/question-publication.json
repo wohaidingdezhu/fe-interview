@@ -4178,5 +4178,89 @@
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
     "technologyVersion": "Node.js 机试与原创算法练习",
     "reviewedAt": "2026-12-03"
+  },
+  "Q449": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q450": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q451": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q452": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q453": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q454": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q455": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q456": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q457": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q458": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q459": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "technologyVersion": "JavaScript 原创机试题型练习",
+    "reviewedAt": "2026-12-04"
+  },
+  "Q460": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint", "https://www.algomooc.com/exams"],
+    "technologyVersion": "机试题型识别与复盘",
+    "reviewedAt": "2026-12-04"
   }
 }

@@ -338,3 +338,349 @@ function maxNonOverlapping(intervals) {
 例如 `[[1, 4], [2, 3], [3, 5]]` 最多选 2 个。按最早结束选择，替换任何同轮更晚结束的可选任务都不会减少后续可选空间。时间 O(n log n)，复制数组需要 O(n) 空间；若任务有收益、目标是最大总收益，就不能直接沿用这一贪心规则。
 
 ---
+
+## Q449｜字符串嵌套结构如何用栈解析？
+
+**识别信号**：表达式包含成对括号，遇到内层结构时，必须记住外层尚未处理完的信息。
+
+**思路**：从左向右扫描；遇到 `(` 记录当前位置，遇到 `)` 弹出最近未匹配的左括号。栈为空时遇右括号，或结束时栈不为空，都说明不匹配。
+
+**原创练习**：只允许小写字母和圆括号，返回括号是否正确嵌套；空串视为有效。
+
+```js
+function validParens(text) {
+  let depth = 0;
+  for (const char of text) {
+    if (char === '(') depth++;
+    else if (char === ')') {
+      if (depth === 0) return false; // 不能让右括号先于左括号出现
+      depth--;
+    }
+  }
+  return depth === 0;
+}
+```
+
+例如 `a(b(c)d)` 为 `true`，`)(` 为 `false`。本题只有一种括号，用计数器即可；多种括号或需要记录每层内容时才需要栈。时间 O(n)，额外空间 O(1)。
+
+---
+
+## Q450｜如何寻找不含重复字符的最长连续片段？
+
+**识别信号**：求连续子串的最长长度，且重复字符会让当前片段失效。
+
+**思路**：用滑动窗口保存当前无重复片段，哈希表记录字符最近出现位置；重复字符仍在窗口中时，把左边界跳到其后，再更新答案。
+
+```js
+function longestUnique(text) {
+  const chars = Array.from(text); // 按 Unicode 码点遍历，不按 UTF-16 单元拆分
+  const last = new Map();
+  let left = 0, best = 0;
+  for (let right = 0; right < chars.length; right++) {
+    const char = chars[right];
+    if (last.has(char)) left = Math.max(left, last.get(char) + 1);
+    last.set(char, right);
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+例如 `abba` 返回 `2`，`😀a😀` 返回 `2`。`Math.max` 防止左边界倒退；这里按码点计数，复合表情不一定等于用户感知的一个字符。时间 O(n)，空间 O(u)，u 为不同码点数。
+
+---
+
+## Q451｜有负数时怎样统计和等于目标的连续区间？
+
+**识别信号**：要求连续区间数量，元素允许负数，普通非负滑窗的单调性不成立。
+
+**思路**：若当前前缀和为 `sum`，之前前缀和为 `sum - target` 的每个位置都对应一个答案。用哈希表统计此前各前缀出现次数；先查询再登记当前前缀。
+
+```js
+function countTargetRanges(nums, target) {
+  const counts = new Map([[0, 1]]); // 空前缀让从下标 0 开始的区间也能计入
+  let sum = 0, answer = 0;
+  for (const value of nums) {
+    sum += value;
+    answer += counts.get(sum - target) ?? 0;
+    counts.set(sum, (counts.get(sum) ?? 0) + 1);
+  }
+  return answer;
+}
+```
+
+例如 `[1, -1, 1]`、目标 `1` 返回 `3`；`[0, 0]`、目标 `0` 返回 `3`。预期时间 O(n)、空间 O(n)。假设中间和及计数在 JavaScript 安全整数范围内；不要先登记当前前缀，否则目标为 0 时会多算空区间。
+
+---
+
+## Q452｜如何统计网格中的连通区域？
+
+**识别信号**：要求区域个数或面积；上下左右相邻且满足条件的格子归为一组。
+
+**思路**：扫描网格，遇到未访问的目标格就开始一次 DFS/BFS，标记它能到达的所有格子；每启动一次搜索，区域数加一。
+
+```js
+function countRegions(grid) {
+  const rows = grid.length, cols = grid[0]?.length ?? 0;
+  const seen = new Set();
+  let regions = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const key = `${r},${c}`;
+    if (grid[r][c] !== 1 || seen.has(key)) continue;
+    regions++;
+    const stack = [[r, c]];
+    seen.add(key); // 入栈时标记，避免同一格重复入栈
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, next = `${nx},${ny}`;
+        if (nx >= 0 && nx < rows && ny >= 0 && ny < cols && grid[nx][ny] === 1 && !seen.has(next)) {
+          seen.add(next);
+          stack.push([nx, ny]);
+        }
+      }
+    }
+  }
+  return regions;
+}
+```
+
+矩形网格 `[[1, 0], [0, 1]]` 返回 `2`；对角线不连接。时间和空间均 O(rows × cols)。这里不改原网格；若题目允许原地标记，也要先确认后续是否需要原数据。
+
+---
+
+## Q453｜多个起点同时扩散如何计算最短轮数？
+
+**识别信号**：多个起点同时向相邻位置传播，求到达所有目标所需的最少轮数，每次移动代价相同。
+
+**思路**：把所有起点作为第 0 层一次入队，执行多源 BFS。新格子首次入队时就确定到最近起点的最短距离。必须区分障碍、未访问和起点。
+
+**原创练习**：矩形网格中 `2` 为起点、`0` 为待到达格子、`1` 为障碍。返回到达所有 `0` 的最少轮数；若存在不可到达的 `0` 返回 `-1`，没有 `0` 返回 `0`。
+
+```js
+function spreadMinutes(grid) {
+  const rows = grid.length, cols = grid[0]?.length ?? 0;
+  const queue = [], seen = new Set();
+  let remaining = 0, minutes = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (grid[r][c] === 2) { queue.push([r, c, 0]); seen.add(`${r},${c}`); }
+    if (grid[r][c] === 0) remaining++;
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const [r, c, distance] = queue[head];
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nr = r + dr, nc = c + dc, key = `${nr},${nc}`;
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === 0 && !seen.has(key)) {
+        seen.add(key); remaining--; minutes = distance + 1;
+        queue.push([nr, nc, minutes]);
+      }
+    }
+  }
+  return remaining ? -1 : minutes;
+}
+```
+
+例如 `[[2, 0, 0]]` 返回 `2`，`[[2, 1, 0]]` 返回 `-1`。时间和空间均 O(rows × cols)。带不同传播代价时不能直接使用普通 BFS。
+
+---
+
+## Q454｜选择路径时，搜索和回溯有什么区别？
+
+**识别信号**：需要枚举所有可行组合或路径，而不是只判断某个状态是否可达；同一元素在一条路径中是否可重复使用由题意决定。
+
+**思路**：记录当前选择，递归进入下一步；返回时撤销选择，避免影响其他分支。结果保存副本，不能直接保存会继续变化的数组。
+
+**原创练习**：给不同的整数，返回所有长度为 2 的组合，组合内部保留原始顺序；输入少于两个数返回空数组。
+
+```js
+function pairs(nums) {
+  const result = [], path = [];
+  function visit(start) {
+    if (path.length === 2) { result.push([...path]); return; }
+    for (let i = start; i < nums.length; i++) {
+      path.push(nums[i]);
+      visit(i + 1); // 只往后选，避免 [a,b] 与 [b,a] 重复
+      path.pop();
+    }
+  }
+  visit(0);
+  return result;
+}
+```
+
+`[1, 2, 3]` 得到 `[[1, 2], [1, 3], [2, 3]]`。本题时间及结果空间 O(n²)，递归深度 O(1)（最多两层）；更一般的组合枚举可能指数增长，需根据数据规模判断。
+
+---
+
+## Q455｜并查集如何判断节点是否连通？
+
+**识别信号**：边逐条加入，反复询问两个节点是否属于同一连通组；无需输出组内路径。
+
+**思路**：每个节点指向父节点，`find` 找代表元并做路径压缩；合并时把一个根连接到另一个根，按大小合并减少树高。
+
+```js
+function countGroups(n, edges) {
+  const parent = Array.from({ length: n }, (_, i) => i), size = Array(n).fill(1);
+  let groups = n;
+  function find(x) {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]]; // 路径压缩
+      x = parent[x];
+    }
+    return x;
+  }
+  for (const [a, b] of edges) {
+    let ra = find(a), rb = find(b);
+    if (ra === rb) continue;
+    if (size[ra] < size[rb]) [ra, rb] = [rb, ra];
+    parent[rb] = ra; size[ra] += size[rb]; groups--;
+  }
+  return groups;
+}
+```
+
+输入 `n = 4`、边 `[[0,1],[1,2],[0,2]]` 返回 `2`；重复边不会重复减少组数。假设节点编号在 `[0, n)`。按大小合并和路径压缩的摊还时间近似 O((n + m) α(n))，空间 O(n)。并查集不能直接给出具体路径，也不擅长处理删边。
+
+---
+
+## Q456｜任务存在依赖时如何排序和发现循环？
+
+**识别信号**：任务必须在依赖完成后执行，需要可行顺序，或者判断依赖是否有环。
+
+**思路**：构建「前置任务 → 后续任务」邻接表及入度；所有入度为 0 的任务入队，移除时递减后续任务入度。最终处理数量不足说明有环。
+
+```js
+function taskOrder(n, dependencies) {
+  const next = Array.from({ length: n }, () => []), indegree = Array(n).fill(0);
+  const edges = new Set();
+  for (const [before, after] of dependencies) {
+    const key = `${before},${after}`;
+    if (edges.has(key)) continue; // 同一依赖重复出现不应重复计数
+    edges.add(key); next[before].push(after); indegree[after]++;
+  }
+  const queue = [];
+  for (let i = 0; i < n; i++) if (indegree[i] === 0) queue.push(i);
+  for (let head = 0; head < queue.length; head++) {
+    for (const neighbor of next[queue[head]]) if (--indegree[neighbor] === 0) queue.push(neighbor);
+  }
+  return queue.length === n ? queue : null;
+}
+```
+
+`n = 3`、依赖 `[[0,1],[1,2]]` 返回 `[0,1,2]`；`[[0,1],[1,0]]` 返回 `null`。假设编号合法，顺序不唯一时允许返回任一合法顺序。时间与空间 O(n + m)；若要求字典序最小，需明确增加优先队列等选择策略。
+
+---
+
+## Q457｜边的代价不同时如何计算最短距离？
+
+**识别信号**：求带权图从起点到各节点的最低代价，且所有边权非负。
+
+**思路**：Dijkstra 每次选出未确定且当前距离最小的节点，用它松弛相邻边。下面用线性扫描实现，便于理解；大图可改为优先队列。
+
+```js
+function shortestCosts(n, edges, start) {
+  const graph = Array.from({ length: n }, () => []), dist = Array(n).fill(Infinity), done = Array(n).fill(false);
+  for (const [from, to, cost] of edges) graph[from].push([to, cost]); // 本题为有向图
+  dist[start] = 0;
+  for (let step = 0; step < n; step++) {
+    let node = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && (node === -1 || dist[i] < dist[node])) node = i;
+    if (node === -1 || dist[node] === Infinity) break;
+    done[node] = true;
+    for (const [to, cost] of graph[node]) dist[to] = Math.min(dist[to], dist[node] + cost);
+  }
+  return dist.map(value => value === Infinity ? -1 : value);
+}
+```
+
+`n = 4`、边 `[[0,1,4],[0,2,1],[2,1,1]]`、起点 0，返回 `[0,2,1,-1]`。假设编号合法、边权非负且结果在安全整数范围内。时间 O(n² + m)，空间 O(n + m)；存在负权边时不能直接使用 Dijkstra。
+
+---
+
+## Q458｜数据流的前 K 大为什么适合用最小堆？
+
+**识别信号**：数据不断到来，只需要当前最大的 K 个或第 K 大，无法预先确定全部数据。
+
+**思路**：维护最多 K 个元素的小顶堆。堆顶是已保留元素中的最小值；新值大于堆顶才替换并下沉。元素不足 K 个时尚无第 K 大值。
+
+```js
+function kthLargestStream(values, k) {
+  const heap = [], answers = [];
+  for (const value of values) {
+    if (heap.length < k) {
+      heap.push(value);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = Math.floor((i - 1) / 2);
+        if (heap[p] <= heap[i]) break;
+        [heap[p], heap[i]] = [heap[i], heap[p]]; i = p;
+      }
+    } else if (value > heap[0]) {
+      heap[0] = value;
+      let i = 0;
+      while (true) {
+        let smallest = i, left = 2 * i + 1, right = left + 1;
+        if (left < heap.length && heap[left] < heap[smallest]) smallest = left;
+        if (right < heap.length && heap[right] < heap[smallest]) smallest = right;
+        if (smallest === i) break;
+        [heap[i], heap[smallest]] = [heap[smallest], heap[i]]; i = smallest;
+      }
+    }
+    answers.push(heap.length < k ? null : heap[0]);
+  }
+  return answers;
+}
+```
+
+`values = [4, 2, 5, 3]`、`k = 2` 返回 `[null, 2, 4, 4]`。约定 `k` 是正整数。每次插入最多 O(log k)，堆空间 O(k)，返回的答案另需 O(n) 空间。离线且数据较少时，直接排序可能更容易实现。
+
+---
+
+## Q459｜背包题中为什么有时要倒序遍历？
+
+**识别信号**：每个物品只能选一次，判断能否凑出目标；区别于每种硬币可重复使用的完全背包。
+
+**思路**：`dp[sum]` 表示此前物品是否能凑出该和；遍历一个物品时，金额从大到小更新，避免同一轮重复使用它。
+
+```js
+function canReachOnce(nums, target) {
+  const dp = Array(target + 1).fill(false);
+  dp[0] = true;
+  for (const value of nums) {
+    for (let sum = target; sum >= value; sum--) {
+      dp[sum] ||= dp[sum - value];
+    }
+  }
+  return dp[target];
+}
+```
+
+例如 `[2, 3]`、目标 `4` 返回 `false`；若错误地正序更新，就会把 2 使用两次。假设数组和目标都是非负整数。时间 O(n × target)，空间 O(target)；目标很大时应考虑资源限制。
+
+---
+
+## Q460｜遇到陌生机试题，如何选择和复盘解题思路？
+
+先把题意翻译成输入、输出、数据范围和约束；写出一个小例子与暴力做法，再根据规模和性质选择方法。以下是题型识别索引，题号可在本站题库直接搜索：
+
+| 看到的条件 | 优先考虑 | 关键判断与练习 |
+| --- | --- | --- |
+| 文本按格式解析、括号或嵌套 | 字符扫描、计数器或栈 | 顺序是否影响结果？多种括号需匹配类型；Q449 |
+| 频率、去重、配对 | 哈希表 | 记录次数还是下标？并列如何排序？Q446 |
+| 最长或最短连续片段 | 滑动窗口 | 状态变化是否具备单调性？去重可记录上次位置；Q442、Q450 |
+| 连续区间求和、含负数 | 前缀和，必要时结合哈希 | 查询单段用前缀差；计数先查再登记；Q443、Q451 |
+| 有序数据或答案具备单调性 | 二分 | 不变量和边界是什么？找第一个满足还是最后一个满足？Q447 |
+| 排序后依次选择，目标全局最优 | 排序加贪心 | 先证明交换后不变差，再处理边界；不能只靠样例；Q441、Q448 |
+| 网格区域或所有可能路径 | DFS/BFS 或回溯 | 连通性可全局标记；枚举路径需按题意回退标记；Q452、Q454 |
+| 等权最短路径或同步传播 | 单源或多源 BFS | 起点同时入队，首次到达是最短层数；Q444、Q453 |
+| 动态合并连通组 | 并查集 | 只判断连通或组数时适用；删边和具体路径需其他方法；Q455 |
+| 前置关系与执行顺序 | 拓扑排序 | 方向、重复边、零入度和有环都要检查；Q456 |
+| 带非负权重的最短路径 | Dijkstra | 全部边权须非负；按稀疏或稠密选择实现；Q457 |
+| 连续维护前 K 名 | 堆或优先队列 | 留最大 K 个用小顶堆，注意未满 K 与并列；Q458 |
+| 最优值、可达性、组合数 | 动态规划 | 先定义状态，再写转移、初值和遍历顺序；Q445、Q459 |
+
+复盘每题时，至少记录：**为什么选择它、状态或不变量是什么、复杂度是否满足范围、哪组反例能打破错误解法**。计时做完模拟卷后，优先修复读题、输入输出和边界错误，再针对薄弱题型各做两到三道变式。
+
+这份索引覆盖本专题已整理的主要思路，并不表示已逐题阅读或收录第三方网站的全部题目；原站更多模拟卷见 [AlgoMooc 模拟考](https://www.algomooc.com/exams)。
+
+---
