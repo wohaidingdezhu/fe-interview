@@ -70,6 +70,11 @@ test('其他页面更新草稿后旧页面不会覆盖新内容', async ({ page,
   await other.getByLabel('JavaScript 代码编辑器').fill('当前页面修改');
   await expect(other.getByRole('status').filter({ hasText: '其他页面已更新此草稿' })).toBeVisible();
   await expect(other.getByLabel('JavaScript 代码编辑器')).toHaveValue('当前页面修改');
+  await other.getByLabel('选择编程语言').selectOption('Go');
+  await other.getByLabel('Go 代码编辑器').fill('// Go 草稿');
+  await expect(other.getByRole('status').filter({ hasText: '草稿保存在当前浏览器' })).toBeVisible();
+  await other.getByLabel('选择编程语言').selectOption('JavaScript');
+  await expect(other.getByRole('status').filter({ hasText: '其他页面已更新此草稿' })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('JavaScript 代码编辑器')).toHaveValue('较新的草稿');
   await other.close();

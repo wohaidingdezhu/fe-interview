@@ -35,6 +35,7 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
   const [language, setLanguage] = useState<Language>('JavaScript');
   const [drafts, setDrafts] = useState<Partial<Record<Language, string>>>({});
   const [saveMessage, setSaveMessage] = useState('');
+  const [draftMessages, setDraftMessages] = useState<Partial<Record<Language, string>>>({});
   const [input, setInput] = useState('');
   const [resetUndo, setResetUndo] = useState<{ language: Language; code: string } | null>(null);
   const code = drafts[language] ?? templates[language];
@@ -63,22 +64,23 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
 
   const updateCode = (value: string) => {
     setDrafts(current => ({ ...current, [language]: value }));
+    const updateMessage = (message: string) => setDraftMessages(current => ({ ...current, [language]: message }));
     if (draftReadFailedRef.current) {
-      setSaveMessage('草稿读取失败，为避免覆盖已有草稿，本次编辑仅保留在页面中');
+      updateMessage('草稿读取失败，为避免覆盖已有草稿，本次编辑仅保留在页面中');
       return;
     }
     try {
       const key = `fe-playground:v1:${draftScope}:${language}`;
       const latest = localStorage.getItem(key);
       if (latest !== savedDraftsRef.current[language] && latest !== value) {
-        setSaveMessage('其他页面已更新此草稿，为避免覆盖，本次编辑仅保留在当前页面；请先复制后刷新');
+        updateMessage('其他页面已更新此草稿，为避免覆盖，本次编辑仅保留在当前页面；请先复制后刷新');
         return;
       }
       localStorage.setItem(key, value);
       savedDraftsRef.current[language] = value;
-      setSaveMessage('草稿保存在当前浏览器');
+      updateMessage('草稿保存在当前浏览器');
     } catch {
-      setSaveMessage('草稿保存失败，代码暂时只保留在页面中');
+      updateMessage('草稿保存失败，代码暂时只保留在页面中');
     }
   };
 
@@ -125,7 +127,7 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
 
   return <section className="js-workbench" aria-labelledby="js-workbench-title">
     <header className="workbench-header">
-      <div><span className="workbench-kicker">CODE LAB · BROWSER SANDBOX</span><h2 id="js-workbench-title">代码练习</h2><p>JavaScript 在浏览器中运行；其他语言可编辑，需复制到对应环境运行。</p><p role="status">{saveMessage}</p></div>
+      <div><span className="workbench-kicker">CODE LAB · BROWSER SANDBOX</span><h2 id="js-workbench-title">代码练习</h2><p>JavaScript 在浏览器中运行；其他语言可编辑，需复制到对应环境运行。</p><p role="status">{draftMessages[language] ?? saveMessage}</p></div>
       <div className="workbench-actions">
         <label className="workbench-language">语言 <select aria-label="选择编程语言" value={language} onChange={event => { setLanguage(event.target.value as Language); setLogs([]); }}>{(Object.keys(templates) as Language[]).map(name => <option key={name} value={name}>{name}</option>)}</select></label>
         <button type="button" className="workbench-secondary" onClick={() => setLogs([])}>清空控制台</button>
