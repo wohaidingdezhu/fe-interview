@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { createRunnerDocument, nextRunner } from './playground-utils';
+import { nextRunner } from './playground-utils';
 
 type LogLevel = 'log' | 'info' | 'warn' | 'error' | 'system';
 type LogEntry = { id: number; level: LogLevel; text: string };
@@ -40,7 +40,8 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
   const [resetUndo, setResetUndo] = useState<{ language: Language; code: string } | null>(null);
   const code = drafts[language] ?? templates[language];
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [runner, setRunner] = useState(() => ({ key: 0, document: createRunnerDocument(starterCode, channelRef.current) }));
+  // 草稿可能与默认代码不同，首次加载只显示提示，等待用户主动运行当前编辑内容。
+  const [runner, setRunner] = useState(() => ({ key: 0, document: '<!doctype html><html lang="zh-CN"><body>运行代码后在此查看预览</body></html>' }));
 
   useEffect(() => {
     try {

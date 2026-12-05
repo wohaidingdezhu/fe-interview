@@ -22,6 +22,17 @@ test('机试练习支持切换语言并恢复各自草稿', async ({ page }) => 
   await expect(page.getByLabel('Go 代码编辑器')).not.toHaveValue('// Go 草稿');
 });
 
+test('恢复草稿时不会自动展示无关的默认代码运行结果', async ({ page }) => {
+  await page.goto('/?article=closure');
+  await page.getByLabel('JavaScript 代码编辑器').fill("console.log('我的草稿')");
+  await page.reload();
+  await expect(page.getByLabel('JavaScript 代码编辑器')).toHaveValue("console.log('我的草稿')");
+  await expect(page.frameLocator('iframe[title="JavaScript 运行结果"]').locator('body')).toHaveText('运行代码后在此查看预览');
+  await expect(page.locator('.console-empty')).toBeVisible();
+  await page.getByRole('button', { name: /运行/ }).click();
+  await expect(page.locator('.console-log')).toContainText('我的草稿');
+});
+
 test('浏览器拒绝保存时保留当前页面代码并提示', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => { throw new Error('storage unavailable'); };
