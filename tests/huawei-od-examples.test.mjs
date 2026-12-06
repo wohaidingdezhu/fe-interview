@@ -99,3 +99,20 @@ test('数据流第 K 大与排序结果一致，背包不会重复选择物品',
   assert.equal(call(459, 'canReachOnce([2,3],5)'), true);
   assert.equal(call(459, 'canReachOnce([],0)'), true);
 });
+
+test('对撞指针、定长窗口和单调栈覆盖重复与无解', () => {
+  assert.deepEqual(call(461, 'findSortedPair([-4,1,4,7],5)'), [1,2]);
+  assert.equal(call(461, 'findSortedPair([1],2)'), null);
+  assert.deepEqual(call(462, "findAnagramWindows('abab','ab')"), [0,1,2]);
+  assert.deepEqual(call(462, "findAnagramWindows('a','ab')"), []);
+  assert.deepEqual(call(463, 'nextGreater([2,1,2,4,3])'), [4,2,4,null,null]);
+  assert.deepEqual(call(463, 'nextGreater([1,1])'), [null,null]);
+});
+
+test('二分答案和最大连续和处理边界情况', () => {
+  assert.equal(call(464, 'minimumCapacity([3,2,2,4],2)'), 6);
+  assert.equal(call(464, 'minimumCapacity([3,2,2,4],1)'), 11);
+  assert.equal(call(464, 'minimumCapacity([3,2,2,4],8)'), 4);
+  assert.equal(call(465, 'maxSubarraySum([-3,-1,-4])'), -1);
+  assert.equal(call(465, 'maxSubarraySum([2,-1,3])'), 4);
+});

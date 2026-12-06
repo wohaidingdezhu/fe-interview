@@ -8,8 +8,8 @@ tags: ["华为OD", "机试", "JavaScript", "算法"]
 aliases: ["华为 OD", "OD机考", "机试准备", "ACM输入输出"]
 related: ["interview-coding"]
 addedAt: "2026-12-03"
-updatedAt: "2026-12-04"
-reviewedAt: "2026-12-04"
+updatedAt: "2026-12-06"
+reviewedAt: "2026-12-06"
 order: 125
 status: published
 quality: complete
@@ -678,9 +678,139 @@ function canReachOnce(nums, target) {
 | 带非负权重的最短路径 | Dijkstra | 全部边权须非负；按稀疏或稠密选择实现；Q457 |
 | 连续维护前 K 名 | 堆或优先队列 | 留最大 K 个用小顶堆，注意未满 K 与并列；Q458 |
 | 最优值、可达性、组合数 | 动态规划 | 先定义状态，再写转移、初值和遍历顺序；Q445、Q459 |
+| 有序数组中寻找配对 | 对撞双指针 | 偏小移动左端，偏大移动右端；Q461 |
+| 固定长度的频率匹配 | 定长滑动窗口 | 每次加入右端并移除左端；Q462 |
+| 寻找右侧第一个更大值 | 单调栈 | 注意严格大于还是允许相等；Q463 |
+| 单调可行条件下求最小值 | 二分答案 | 上界必须可行，检查函数应符合题意；Q464 |
+| 非空连续片段的最大和 | 线性动态规划 | 全负数时不能默认答案为 0；Q465 |
 
 复盘每题时，至少记录：**为什么选择它、状态或不变量是什么、复杂度是否满足范围、哪组反例能打破错误解法**。计时做完模拟卷后，优先修复读题、输入输出和边界错误，再针对薄弱题型各做两到三道变式。
 
 这份索引覆盖本专题已整理的主要思路，并不表示已逐题阅读或收录第三方网站的全部题目；原站更多模拟卷见 [AlgoMooc 模拟考](https://www.algomooc.com/exams)。
+
+---
+
+## Q461｜已排序数组中怎样查找两个数的目标和？
+
+**识别信号**：数组已按非降序排列，需要寻找两个不同位置的数，它们的和等于目标。
+
+**思路**：左右指针分别指向最小和最大候选数；和偏小则左指针右移，和偏大则右指针左移。这样每次排除一批不可能的组合。
+
+```js
+function findSortedPair(nums, target) {
+  let left = 0, right = nums.length - 1;
+  while (left < right) {
+    const sum = nums[left] + nums[right];
+    if (sum === target) return [left, right];
+    if (sum < target) left++;
+    else right--;
+  }
+  return null;
+}
+```
+
+例如 `[-4, 1, 4, 7]`、目标 `5` 返回 `[1, 2]`，下标从 0 开始；无解返回 `null`。有多个答案时返回任意一个。时间 O(n)，额外空间 O(1)。前提是输入已经排序；如先排序，还需保留原始下标，并计入排序开销。
+
+---
+
+## Q462｜定长窗口如何寻找包含指定字符的片段？
+
+**识别信号**：窗口长度固定，关心窗口内字符频率，而不是字符顺序。
+
+**原创练习**：字符串只含小写英文字母；返回所有与 `pattern` 字符频率相同的子串起始下标。`pattern` 非空。
+
+```js
+function findAnagramWindows(text, pattern) {
+  const need = Array(26).fill(0), window = Array(26).fill(0), result = [];
+  const index = char => char.charCodeAt(0) - 97;
+  for (const char of pattern) need[index(char)]++;
+  for (let right = 0; right < text.length; right++) {
+    window[index(text[right])]++;
+    if (right >= pattern.length) window[index(text[right - pattern.length])]--;
+    // 字母表大小固定为 26；比较频率前先确保窗口长度足够。
+    if (right + 1 >= pattern.length && need.every((count, i) => count === window[i])) {
+      result.push(right - pattern.length + 1);
+    }
+  }
+  return result;
+}
+```
+
+例如 `text = 'abab'`、`pattern = 'ab'` 返回 `[0, 1, 2]`；模式比文本长时返回空数组。时间 O(n × 26 + m)，额外空间 O(26)，结果数组另需 O(n)。如果字符集不固定，需改用映射，并明确 Unicode 的计数单位。
+
+---
+
+## Q463｜如何找到右侧第一个更大的数？
+
+**识别信号**：对每个位置查找右侧最近的、满足大小条件的位置或数值。
+
+**思路**：用栈保存还没找到答案的下标，保持对应数值非递增；遇到更大的数，就为栈顶及其后符合条件的下标填写答案。
+
+```js
+function nextGreater(nums) {
+  const answer = Array(nums.length).fill(null), stack = [];
+  for (let i = 0; i < nums.length; i++) {
+    while (stack.length && nums[i] > nums[stack[stack.length - 1]]) {
+      answer[stack.pop()] = nums[i];
+    }
+    stack.push(i);
+  }
+  return answer;
+}
+```
+
+`[2, 1, 2, 4, 3]` 返回 `[4, 2, 4, null, null]`。相等不算更大，因此用严格大于。每个下标最多入栈和出栈一次，时间 O(n)、空间 O(n)。若题目问距离而非数值，记录下标差即可。
+
+---
+
+## Q464｜如何对最小可行容量使用二分？
+
+**识别信号**：容量越大越容易满足要求，需要求最小可行值；能编写一个判断指定容量是否可行的函数。
+
+**原创练习**：正整数数组表示按固定顺序装运的货物重量，每天装连续的一段；给定正整数 `days`，求规定天数内装完的最小单日容量。非空数组和总重量均在安全整数范围内。
+
+```js
+function minimumCapacity(weights, days) {
+  let left = 0, right = 0;
+  for (const weight of weights) { left = Math.max(left, weight); right += weight; }
+  function feasible(capacity) {
+    let usedDays = 1, current = 0;
+    for (const weight of weights) {
+      if (current + weight > capacity) { usedDays++; current = 0; }
+      current += weight;
+    }
+    return usedDays <= days;
+  }
+  while (left < right) {
+    const mid = left + Math.floor((right - left) / 2);
+    if (feasible(mid)) right = mid; // mid 可行，答案不会更大
+    else left = mid + 1;
+  }
+  return left;
+}
+```
+
+`[3, 2, 2, 4]`、`days = 2` 返回 `6`。容量至少是最重货物，至多是总重量；时间 O(n log S)，S 为总重量，额外空间 O(1)。用循环求最大值，避免大数组展开时的参数数量限制。
+
+---
+
+## Q465｜全是负数时怎样求最大连续和？
+
+**识别信号**：求非空连续区间的最大和，数字可能为负；不能默认空区间和 0 是合法答案。
+
+**思路**：`ending` 表示以当前位置结尾的最大连续和：要么从当前元素重新开始，要么接上前一段。每步同时更新全局最大值。
+
+```js
+function maxSubarraySum(nums) {
+  let ending = nums[0], best = nums[0];
+  for (let i = 1; i < nums.length; i++) {
+    ending = Math.max(nums[i], ending + nums[i]);
+    best = Math.max(best, ending);
+  }
+  return best;
+}
+```
+
+`[-3, -1, -4]` 返回 `-1`；`[2, -1, 3]` 返回 `4`。约定输入非空且计算结果在安全整数范围内。时间 O(n)、空间 O(1)；如果需要输出起止位置，还需在状态变化时记录下标。
 
 ---
