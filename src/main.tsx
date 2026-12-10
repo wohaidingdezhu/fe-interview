@@ -270,7 +270,7 @@ const App = () => {
         <div className="article-end"><span />把读过的内容，变成自己的理解。<span /></div>{!inStudy && <nav className="pagination" aria-label="上一篇和下一篇">{currentIndex > 0 ? <div><small>← 上一篇</small>{link(articleHref(siblings[currentIndex - 1].id), siblings[currentIndex - 1].title)}</div> : <div />}{currentIndex < siblings.length - 1 && <div><small>下一篇 →</small>{link(articleHref(siblings[currentIndex + 1].id), siblings[currentIndex + 1].title)}</div>}</nav>}
       </> : <div className="not-found"><span className="pill">404</span><h1>这篇内容还不存在</h1><p>链接可能有误，或内容已经移动。</p>{link('?view=notes', '返回专题与笔记 →')}</div>}
       <footer className="page-footer">前端资料库 <span>整理知识 · 沉淀理解</span></footer>
-    </main>{id && article && <TableOfContents key={id} articleId={id} hash={route.hash} headings={toc} navigate={navigate} onActive={setActiveHeading} learning={learning} studyMode={inStudy} question={question} dialogRef={studyDirectoryRef} />}</div>
+    </main>{id && article && <TableOfContents key={id} articleId={id} hash={route.hash} headings={toc} navigate={navigate} onActive={setActiveHeading} learning={learning} studyMode={inStudy} question={question} dialogRef={studyDirectoryRef} loading={!readingReady && !(body.id === id && body.error)} />}</div>
   </>;
 };
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

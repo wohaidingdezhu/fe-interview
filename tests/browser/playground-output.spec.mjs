@@ -1,5 +1,21 @@
 import { test, expect } from '@playwright/test';
 
+test('正文延迟加载时手机底栏预留位置，运行按钮仍可使用', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-webkit', '检查手机布局');
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  await page.route('**/content/closure-*.json', async route => { await ready; await route.continue(); });
+  await page.goto('/?article=closure', { waitUntil: 'domcontentloaded' });
+  try {
+    const nav = page.getByRole('navigation', { name: '手机阅读导航' });
+    await expect(nav).toHaveAttribute('aria-busy', 'true');
+    await page.getByLabel('JavaScript 代码编辑器').fill("console.log('延迟加载运行')");
+    await page.getByRole('button', { name: /运行/ }).click();
+    await expect(page.locator('.console-log')).toContainText('延迟加载运行');
+  } finally { release(); }
+  await expect(page.getByRole('navigation', { name: '手机阅读导航' })).not.toHaveAttribute('aria-busy', 'true');
+});
+
 test('控制台区分共享引用与循环引用', async ({ page }) => {
   await page.goto('/?article=closure');
   const editor = page.getByRole('textbox', { name: 'JavaScript 代码编辑器' });

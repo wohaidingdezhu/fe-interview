@@ -37,7 +37,7 @@ const headingLabel = (heading: Heading) => {
   return <><span className="toc-question-number">{number}</span><span className="toc-question-title">{title || heading.title}</span></>;
 };
 
-export const TableOfContents = ({ headings, articleId, hash, navigate, onActive, learning, studyMode = false, question, dialogRef }: { headings: Heading[]; articleId: string; hash: string; navigate: Navigate; onActive: (heading?: Heading) => void; learning: Learning; studyMode?: boolean; question?: string; dialogRef?: RefObject<HTMLDialogElement | null> }) => {
+export const TableOfContents = ({ headings, articleId, hash, navigate, onActive, learning, studyMode = false, question, dialogRef, loading = false }: { headings: Heading[]; articleId: string; hash: string; navigate: Navigate; onActive: (heading?: Heading) => void; learning: Learning; studyMode?: boolean; question?: string; dialogRef?: RefObject<HTMLDialogElement | null>; loading?: boolean }) => {
   const [active, setActive] = useState(''), [collapsed, setCollapsed] = useState(false);
   const [query, setQuery] = useState('');
   const nav = useRef<HTMLElement>(null), ownDialog = useRef<HTMLDialogElement>(null), button = useRef<HTMLButtonElement>(null);
@@ -78,7 +78,7 @@ export const TableOfContents = ({ headings, articleId, hash, navigate, onActive,
   const search = () => <div className="toc-search"><div className="toc-search-controls"><input type="search" aria-label="搜索本篇目录" placeholder="题号或标题" value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" onClick={event => { setQuery(''); event.currentTarget.parentElement?.querySelector('input')?.focus(); }}>清空</button>}</div>{filtering && <p role="status">{matches.length ? `找到 ${matches.length} 个标题` : '没有匹配的标题，请换个关键词或清空。'}</p>}</div>;
   const countLabel = questions.length ? `${questions.length} 道` : `${headings.filter(heading => heading.level === 2).length} 节`;
   const previous = index > 0 ? steps[index - 1] : undefined, next = index >= 0 && index < steps.length - 1 ? steps[index + 1] : undefined;
-  if (!headings.length) return null;
+  if (!headings.length) return loading && !studyMode ? <nav className="mobile-reading-bar" aria-label="手机阅读导航" aria-busy="true"><button disabled>☰ 目录 <span>加载中</span></button><button disabled>← 上一节</button><button disabled>下一节 →</button></nav> : null;
   return <><aside className="toc" aria-label="本篇目录" onKeyDown={event => {
     if (event.key === 'Escape' && !collapsed) { event.preventDefault(); setCollapsed(true); toggle.current?.focus(); }
   }}><button ref={toggle} className="toc-toggle" aria-expanded={!collapsed} aria-controls="toc-links" onClick={() => setCollapsed(!collapsed)}><span className="toc-heading">本篇目录 <small>{countLabel}</small></span><span className="toc-action">{collapsed ? '展开' : '收起'}</span></button>
