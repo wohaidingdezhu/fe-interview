@@ -77,7 +77,10 @@ test('其他页面更新草稿后旧页面不会覆盖新内容', async ({ page,
   await page.goto('/?article=closure');
   const other = await context.newPage();
   await other.goto('/?article=closure');
+  await expect(other.getByLabel('JavaScript 代码编辑器')).toBeVisible();
+  await expect(other.getByRole('status').filter({ hasText: '草稿保存在当前浏览器' })).toBeVisible();
   await page.getByLabel('JavaScript 代码编辑器').fill('较新的草稿');
+  await expect(page.getByRole('status').filter({ hasText: '草稿保存在当前浏览器' })).toBeVisible();
   await other.getByLabel('JavaScript 代码编辑器').fill('当前页面修改');
   await expect(other.getByRole('status').filter({ hasText: '其他页面已更新此草稿' })).toBeVisible();
   await expect(other.getByLabel('JavaScript 代码编辑器')).toHaveValue('当前页面修改');
