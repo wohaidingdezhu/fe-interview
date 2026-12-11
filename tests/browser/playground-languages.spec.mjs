@@ -50,6 +50,9 @@ test('重置后可撤销并恢复当前语言草稿', async ({ page }) => {
   await page.getByRole('button', { name: '重置', exact: true }).click();
   await expect(editor).not.toHaveValue('console.log(42)');
   await page.getByRole('button', { name: '重置', exact: true }).click();
+  await page.getByLabel('选择编程语言').selectOption('Go');
+  await page.getByLabel('Go 代码编辑器').fill('// 另一种语言的修改');
+  await page.getByLabel('选择编程语言').selectOption('JavaScript');
   await page.getByRole('button', { name: '撤销重置' }).click();
   await expect(editor).toHaveValue('console.log(42)');
   await page.reload();
