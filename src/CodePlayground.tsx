@@ -107,7 +107,7 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
   };
 
   const reset = () => {
-    setResetUndo({ language, code });
+    setResetUndo(current => current?.language === language && code === templates[language] ? current : { language, code });
     updateCode(templates[language]);
     if (language === 'JavaScript') run(templates.JavaScript);
   };

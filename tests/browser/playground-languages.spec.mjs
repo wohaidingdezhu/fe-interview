@@ -49,6 +49,7 @@ test('重置后可撤销并恢复当前语言草稿', async ({ page }) => {
   await editor.fill('console.log(42)');
   await page.getByRole('button', { name: '重置', exact: true }).click();
   await expect(editor).not.toHaveValue('console.log(42)');
+  await page.getByRole('button', { name: '重置', exact: true }).click();
   await page.getByRole('button', { name: '撤销重置' }).click();
   await expect(editor).toHaveValue('console.log(42)');
   await page.reload();
