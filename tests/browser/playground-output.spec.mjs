@@ -31,6 +31,25 @@ console.log({ first: shared, second: shared, circular });`);
   await expect(output).toContainText('"value": 42');
 });
 
+test('控制台展示 Map 和 Set 的内容，区分重复引用与循环引用', async ({ page }) => {
+  await page.goto('/?article=closure');
+  const editor = page.getByRole('textbox', { name: 'JavaScript 代码编辑器' });
+  await editor.fill(`const seen = new Set(['A', 'B', 'A']);
+const counts = new Map([[1, 2], ['1', 3], ['seen', seen]]);
+seen.add(counts);
+console.log({ first: counts, second: counts });
+console.log(new Set());
+console.log('继续执行');`);
+  await editor.press('Control+Enter');
+  const output = page.locator('.console-log');
+  await expect(output).toHaveCount(3);
+  const expected = { 'Map(3)': [[1, 2], ['1', 3], ['seen', { 'Set(3)': ['A', 'B', '[Circular]'] }]] };
+  const json = await output.first().evaluate(line => line.lastChild.textContent);
+  expect(JSON.parse(json)).toEqual({ first: expected, second: expected });
+  await expect(output.nth(1)).toContainText('"Set(0)": []');
+  await expect(output.nth(2)).toContainText('继续执行');
+});
+
 test('控制台保留 symbol 和函数的文本输出', async ({ page }) => {
   await page.goto('/?article=closure');
   const editor = page.getByRole('textbox', { name: 'JavaScript 代码编辑器' });

@@ -29,9 +29,18 @@ export const createRunnerDocument = (code: string, channel: string, input = '') 
       try {
         if (value instanceof Error) return String(value.stack || value.message);
         const ancestors = [];
+        const collections = new WeakMap();
         return JSON.stringify(value, function (_key, item) {
           if (typeof item === 'bigint') return item + 'n';
           if (item && typeof item === 'object') {
+            // 复用集合的展示对象，让下面的祖先检查也能识别集合中的循环引用。
+            if (collections.has(item)) item = collections.get(item);
+            else if (item instanceof Map || item instanceof Set) {
+              const label = (item instanceof Map ? 'Map' : 'Set') + '(' + item.size + ')';
+              const view = { [label]: Array.from(item) };
+              collections.set(item, view);
+              item = view;
+            }
             while (ancestors.length && ancestors[ancestors.length - 1] !== this) ancestors.pop();
             if (ancestors.includes(item)) return '[Circular]';
             ancestors.push(item);
