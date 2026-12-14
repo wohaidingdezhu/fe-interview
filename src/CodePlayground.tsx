@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { PlaygroundEditor } from './PlaygroundEditor';
 import { nextRunner } from './playground-utils';
 
 type LogLevel = 'log' | 'info' | 'warn' | 'error' | 'system';
@@ -37,6 +38,7 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
   const [saveMessage, setSaveMessage] = useState('');
   const [draftMessages, setDraftMessages] = useState<Partial<Record<Language, string>>>({});
   const [input, setInput] = useState('');
+  const [fontSize, setFontSize] = useState(12);
   const [resetUndo, setResetUndo] = useState<Partial<Record<Language, string>>>({});
   const code = drafts[language] ?? templates[language];
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -112,10 +114,19 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
     if (language === 'JavaScript') run(templates.JavaScript);
   };
 
+  const clearResetUndo = () => {
+    if (resetUndo[language] === undefined) return;
+    setResetUndo(current => {
+      const next = { ...current };
+      delete next[language];
+      return next;
+    });
+  };
+
   const undoReset = () => {
     if (resetUndo[language] === undefined) return;
     updateCode(resetUndo[language]);
-    setResetUndo(current => { const next = { ...current }; delete next[language]; return next; });
+    clearResetUndo();
   };
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -130,15 +141,21 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
     <header className="workbench-header">
       <div><span className="workbench-kicker">CODE LAB · BROWSER SANDBOX</span><h2 id="js-workbench-title">代码练习</h2><p>JavaScript 在浏览器中运行；其他语言可编辑，需复制到对应环境运行。</p><p role="status">{draftMessages[language] ?? saveMessage}</p></div>
       <div className="workbench-actions">
-        <label className="workbench-language">语言 <select aria-label="选择编程语言" value={language} onChange={event => { setLanguage(event.target.value as Language); setLogs([]); }}>{(Object.keys(templates) as Language[]).map(name => <option key={name} value={name}>{name}</option>)}</select></label>
-        <button type="button" className="workbench-secondary" onClick={() => setLogs([])}>清空控制台</button>
+        <label className="workbench-language">语言 <select aria-label="选择编程语言" value={language} onChange={event => setLanguage(event.target.value as Language)}>{(Object.keys(templates) as Language[]).map(name => <option key={name} value={name}>{name}</option>)}</select></label>
+        <div className="workbench-zoom">
+          <button type="button" className="workbench-secondary" aria-label="减小编辑器字号" disabled={fontSize <= 12} onClick={() => setFontSize(size => Math.max(12, size - 1))}>A−</button>
+          <span className="workbench-font-size" aria-live="polite">{fontSize}px</span>
+          <button type="button" className="workbench-secondary" aria-label="增大编辑器字号" disabled={fontSize >= 20} onClick={() => setFontSize(size => Math.min(20, size + 1))}>A+</button>
+        </div>
+        {language === 'JavaScript' && <button type="button" className="workbench-secondary" onClick={() => setLogs([])}>清空控制台</button>}
         <button type="button" className="workbench-secondary" onClick={reset}>重置</button>
         {resetUndo[language] !== undefined && <button type="button" className="workbench-secondary" onClick={undoReset}>撤销重置</button>}
         <button type="button" className="workbench-run" disabled={language !== 'JavaScript'} onClick={() => run()}>运行 <span>⌘↵</span></button>
       </div>
     </header>
-    <div className="workbench-grid">
-      <label className="editor-pane"><span><i /> {filenames[language]}</span><textarea value={code} onChange={(event) => { setResetUndo(current => { const next = { ...current }; delete next[language]; return next; }); updateCode(event.target.value); }} onKeyDown={onEditorKeyDown} spellCheck={false} aria-label={`${language} 代码编辑器`} /></label>
+    <div className={language === 'JavaScript' ? 'workbench-grid' : 'workbench-single'}>
+      <PlaygroundEditor filename={filenames[language]} language={language} fontSize={fontSize} code={code}
+        onChange={value => { clearResetUndo(); updateCode(value); }} onKeyDown={onEditorKeyDown} />
       <div className="output-stack" hidden={language !== 'JavaScript'}>
         <div className="preview-pane"><span className="pane-label"><i /> Preview</span><iframe key={runner.key} ref={iframeRef} srcDoc={runner.document} sandbox="allow-scripts" title="JavaScript 运行结果" /></div>
         <div className="console-pane" aria-live="polite"><span className="pane-label"><i /> Console</span><div className="console-lines">{logs.length ? logs.map((entry) => <p key={entry.id} className={`console-${entry.level}`}><span>{entry.level === 'error' ? '×' : entry.level === 'warn' ? '!' : entry.level === 'system' ? '✓' : '›'}</span>{entry.text}</p>) : <p className="console-empty">运行代码后在这里查看 console 输出</p>}</div></div>
@@ -146,6 +163,6 @@ export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string
       {language !== 'JavaScript' && <div className="workbench-unavailable" role="note">{language} 草稿可以在这里编辑和保存。当前网站暂不支持运行或提交该语言，请复制到对应编译器或在线判题平台。</div>}
     </div>
     {language === 'JavaScript' && <label className="workbench-input">练习输入（代码中使用 stdin 读取）<textarea value={input} onChange={event => setInput(event.target.value)} aria-label="练习输入" placeholder="例如：3 1 2 3" /></label>}
-    <footer className="workbench-footer"><span>快捷键：⌘/Ctrl + Enter</span><span>支持 DOM 操作、异步函数和 console 输出</span></footer>
+    {language === 'JavaScript' && <footer className="workbench-footer"><span>快捷键：⌘/Ctrl + Enter</span><span>支持 DOM 操作、异步函数和 console 输出</span></footer>}
   </section>;
 };

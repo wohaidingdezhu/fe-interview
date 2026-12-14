@@ -80,7 +80,7 @@ button.tag:hover, .tag.selected { border-color: #8eaf8f; color: #346d4e; backgro
 .related-grid p { margin: 0; color: #849187; font-size: 10px; line-height: 1.65; }
 .related-grid a > span { position: absolute; top: 16px; right: 16px; color: #8eaa93; }
 @media(max-width:760px) {
-  .workbench-actions :is(button, select) { scroll-margin-block: 100px; }
+  .workbench-actions :is(button, select), .editor-toolbar button { scroll-margin-block: 100px; }
   .list-heading { gap: 15px; }
   .list-heading .description { max-width: 260px; }
   .collection-count { font-size: 26px; }
@@ -99,14 +99,18 @@ button.tag:hover, .tag.selected { border-color: #8eaf8f; color: #346d4e; backgro
 }
 
 /* JavaScript 分类专用：隔离运行的浏览器工作台。 */
-.js-workbench { --lab-bg:#14211d; --lab-panel:#192a24; --lab-line:#30433b; --lab-mint:#9fd7ae; --lab-amber:#f2c66d; position:relative; overflow:hidden; margin:10px 0 38px; border:1px solid #233a31; border-radius:12px; background:var(--lab-bg); color:#dce8df; box-shadow:0 22px 55px #18332824; }
+.js-workbench { container-type:inline-size; --lab-bg:#14211d; --lab-panel:#192a24; --lab-line:#30433b; --lab-mint:#9fd7ae; --lab-amber:#f2c66d; position:relative; overflow:hidden; margin:10px 0 38px; border:1px solid #233a31; border-radius:12px; background:var(--lab-bg); color:#dce8df; box-shadow:0 22px 55px #18332824; }
 .js-workbench:before { content:''; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,var(--lab-amber) 0 34%,var(--lab-mint) 34% 68%,#6f8f81 68%); }
-.workbench-header { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding:24px 24px 19px; border-bottom:1px solid var(--lab-line); background:linear-gradient(135deg,#1b2d26,#13201c); }
+.workbench-header { padding:20px 17px 16px; border-bottom:1px solid var(--lab-line); background:linear-gradient(135deg,#1b2d26,#13201c); }
 .workbench-kicker { display:block; margin-bottom:7px; color:var(--lab-amber); font:600 9px/1.2 'SFMono-Regular',Consolas,monospace; letter-spacing:1.8px; }
 .workbench-header h2 { margin:0; color:#f0f6f1; font-size:21px; letter-spacing:-.3px; }
 .workbench-header p { margin:6px 0 0; color:#8fa69a; font-size:10px; }
-.workbench-actions { display:flex; align-items:center; gap:7px; flex-shrink:0; }
+.workbench-actions,.workbench-zoom { display:flex; align-items:center; gap:7px; }
+.workbench-actions { flex-wrap:wrap; margin-top:14px; }
+.workbench-zoom { gap:5px; }
+.workbench-zoom button:disabled,.editor-toolbar button:disabled { opacity:.5; cursor:default; }
 .workbench-language { color:#dce8df; font-size:11px; white-space:nowrap; }
+.workbench-font-size { color:#dce8df; font-size:11px; }
 .workbench-language select { margin-left:5px; padding:7px; border:1px solid #3a5046; border-radius:5px; color:#dce8df; background:#20332b; }
 .workbench-run:disabled { opacity:.55; cursor:not-allowed; }
 .workbench-unavailable { padding:24px; color:#b9c9be; font-size:14px; line-height:1.7; }
@@ -122,9 +126,19 @@ button.tag:hover, .tag.selected { border-color: #8eaf8f; color: #346d4e; backgro
 .workbench-run span { margin-left:6px; padding-left:7px; border-left:1px solid #5c522c55; font:500 9px/1 monospace; }
 .workbench-grid { display:grid; grid-template-columns:1.08fr .92fr; min-height:410px; }
 .editor-pane { display:grid; grid-template-rows:35px 1fr; min-width:0; border-right:1px solid var(--lab-line); background:#111d19; }
-.editor-pane > span,.pane-label { display:flex; align-items:center; gap:8px; padding:0 13px; border-bottom:1px solid var(--lab-line); color:#91a79b; background:#1a2a24; font:500 9px/1 'SFMono-Regular',Consolas,monospace; letter-spacing:.4px; }
-.editor-pane i,.pane-label i { width:6px; height:6px; border-radius:50%; background:var(--lab-mint); box-shadow:0 0 0 3px #9fd7ae18; }
-.editor-pane textarea { width:100%; min-height:375px; resize:vertical; border:0; outline:0; padding:20px; background:transparent; color:#d8e4dd; caret-color:var(--lab-amber); font:12px/1.8 'SFMono-Regular',Consolas,'Liberation Mono',monospace; tab-size:2; }
+.pane-label { display:flex; align-items:center; gap:8px; padding:0 13px; border-bottom:1px solid var(--lab-line); color:#91a79b; background:#1a2a24; font:500 9px/1 'SFMono-Regular',Consolas,monospace; letter-spacing:.4px; }
+.pane-label i { width:6px; height:6px; border-radius:50%; background:var(--lab-mint); box-shadow:0 0 0 3px #9fd7ae18; }
+.editor-toolbar { gap:6px; padding-right:6px; }
+.editor-toolbar button { padding:0 8px; min-height:28px; color:#bfd3c6; font:11px system-ui,sans-serif; background:transparent; border:1px solid transparent; border-radius:4px; }
+.editor-toolbar button:first-of-type { margin-left:auto; }
+.editor-toolbar button:hover,.editor-toolbar button[aria-pressed=true] { color:var(--lab-mint); border-color:#49745c; background:#253f33; }
+.editor-toolbar button:focus-visible { outline-offset:0; }
+.editor-body { display:flex; min-width:0; font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace; }
+.editor-gutter { position:relative; overflow:hidden; padding:16px 8px; min-width:3ch; text-align:right; white-space:pre; color:#86a392; border-right:1px solid var(--lab-line); user-select:none; }
+.editor-gutter > div { height:0; }
+.editor-pane textarea { flex:1; min-width:0; min-height:375px; resize:vertical; border:0; border-radius:0; padding:16px; background:transparent; color:#d8e4dd; caret-color:var(--lab-amber); font:inherit; tab-size:2; }
+.editor-gutter + textarea { padding-left:10px; }
+.editor-pane textarea:focus-visible { outline:2px solid var(--lab-mint); outline-offset:-2px; }
 .editor-pane textarea::selection { background:#416b596b; }
 .output-stack { display:grid; grid-template-rows:1.08fr .92fr; min-width:0; }
 .preview-pane,.console-pane { display:grid; grid-template-rows:35px 1fr; min-height:0; }
@@ -138,9 +152,7 @@ button.tag:hover, .tag.selected { border-color: #8eaf8f; color: #346d4e; backgro
 .console-lines .console-system,.console-lines .console-system > span { color:var(--lab-mint); }
 .console-empty { color:#667d71; }
 .workbench-footer { display:flex; justify-content:space-between; gap:18px; padding:10px 15px; border-top:1px solid var(--lab-line); color:#70877b; background:#17251f; font:9px/1.4 'SFMono-Regular',Consolas,monospace; }
-@media(max-width:760px) {
-  .workbench-header { display:block; padding:21px 17px 17px; }
-  .workbench-actions { margin-top:17px; flex-wrap:wrap; }
+@container (max-width:580px) {
   .workbench-grid { grid-template-columns:1fr; }
   .editor-pane { border-right:0; border-bottom:1px solid var(--lab-line); }
   .editor-pane textarea { min-height:300px; }

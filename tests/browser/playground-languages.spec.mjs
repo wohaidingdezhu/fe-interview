@@ -13,6 +13,9 @@ test('机试练习支持切换语言并恢复各自草稿', async ({ page }) => 
   await expect(page.getByLabel('JavaScript 代码编辑器')).toHaveValue("console.log('JS 草稿', stdin)");
   await page.getByRole('button', { name: /运行/ }).click();
   await expect(page.locator('.console-log')).toContainText('JS 草稿 42');
+  await selector.selectOption('Python');
+  await selector.selectOption('JavaScript');
+  await expect(page.locator('.console-log')).toContainText('JS 草稿 42');
   await page.reload();
   await expect(page.getByLabel('JavaScript 代码编辑器')).toHaveValue("console.log('JS 草稿', stdin)");
   await selector.selectOption('Go');
@@ -57,6 +60,18 @@ test('重置后可撤销并恢复当前语言草稿', async ({ page }) => {
   await expect(editor).toHaveValue('console.log(42)');
   await page.reload();
   await expect(editor).toHaveValue('console.log(42)');
+});
+
+test('调整字号并切换语言时保留当前字号', async ({ page }) => {
+  await page.goto('/?article=closure');
+  const editor = page.getByLabel('JavaScript 代码编辑器');
+  await expect(editor).toHaveCSS('font-size', '12px');
+  await page.getByRole('button', { name: '增大编辑器字号' }).click();
+  await expect(editor).toHaveCSS('font-size', '13px');
+  await page.getByLabel('选择编程语言').selectOption('Go');
+  await expect(page.getByLabel('Go 代码编辑器')).toHaveCSS('font-size', '13px');
+  await page.getByRole('button', { name: '减小编辑器字号' }).click();
+  await expect(page.getByRole('button', { name: '减小编辑器字号' })).toBeDisabled();
 });
 
 test('草稿读取失败时不会覆盖无法读取的已有草稿', async ({ page }) => {
