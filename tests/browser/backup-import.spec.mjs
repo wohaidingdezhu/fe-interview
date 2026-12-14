@@ -37,6 +37,21 @@ const open = async page => {
   await page.getByText('记录管理 · 备份与清理', { exact: true }).click();
 };
 
+test('无效清空日期不会进入合并预览，原记录和清单保留且可以重新选择备份', async ({ page }) => {
+  await open(page);
+  const before = await state(page);
+  const dialog = page.getByRole('dialog', { name: '导入备份预览' });
+  await select(page, { ...backup, learning: { ...incoming, resetAt: '2026-11-31T00:00:00Z' } });
+  await expect(page.locator('.backup-import').getByRole('alert')).toContainText('清空时间不正确');
+  await expect(dialog).toHaveCount(0);
+  expect(await state(page)).toEqual(before);
+  await select(page);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: '取消导入' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await state(page)).toEqual(before);
+});
+
 test('导入先预览，取消与 Escape 不写记录，可只合并记录并保留当前清单', async ({ page }, testInfo) => {
   await open(page);
   const before = await state(page), dialog = page.getByRole('dialog', { name: '导入备份预览' });

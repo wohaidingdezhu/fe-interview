@@ -4,7 +4,13 @@ export type ReadingPosition = { articleId: string; anchor: string; title: string
 export type LearningData = { version: 1; entries: Record<string, LearningEntry>; lastRead?: ReadingPosition; resetAt?: string; removed?: Record<string, string> };
 export const emptyLearning = (): LearningData => ({ version: 1, entries: {} });
 const keyPattern = /^(q:[1-9]\d*|a:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
-const validDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) && Number.isFinite(Date.parse(value));
+const validDate = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT/.test(value) || !Number.isFinite(Date.parse(value))) return false;
+  // Date.parse 可能把 2 月 30 日顺延到 3 月。单独核对原始日期，避免时区换算跨日造成误判。
+  const calendarDate = value.slice(0, 10);
+  const day = new Date(calendarDate);
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === calendarDate;
+};
 export const parseLearning = (value: unknown): LearningData => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('备份格式不正确');
   const raw = value as Record<string, unknown>;

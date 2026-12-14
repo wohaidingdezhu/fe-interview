@@ -12,6 +12,18 @@ test('非法备份不会生成记录或可执行目标', () => {
   assert.throws(()=>importLearning(' '.repeat(4_000_001)),/4 MB/);
   assert.equal({}.polluted,undefined);
 });
+test('备份拒绝被日期解析器自动顺延的时间，合法闰日按原时区校验', () => {
+  for (const time of ['2026-02-29T00:00:00Z', '2024-02-30T11:30:00+08:00', '2026-04-31T00:00:00Z', '2100-02-29T12:00:00Z']) {
+    const parse = fields => parseLearning({ ...emptyLearning(), ...fields });
+    assert.throws(() => parse({ entries: { 'q:1': { ...entry, updatedAt: time } } }), /学习状态或时间/);
+    assert.throws(() => parse({ resetAt: time }), /清空时间/);
+    assert.throws(() => parse({ removed: { 'q:1': time } }), /清理记录/);
+    assert.throws(() => parse({ lastRead: { articleId: 'closure', anchor: '', title: '闭包', updatedAt: time } }), /阅读位置/);
+  }
+  const valid = parseLearning({ ...emptyLearning(), resetAt: '2024-02-29T00:30:00+08:00' });
+  assert.equal(valid.resetAt, '2024-02-28T16:30:00.000Z');
+});
+
 test('备份合并保留各项较新状态，旧备份不复活已取消收藏', () => {
   const old=parseLearning({version:1,entries:{'q:1':entry,'q:2':entry}});
   const current=parseLearning({version:1,entries:{'q:1':{...entry,bookmarked:false,updatedAt:'2026-10-09T11:00:00.000Z'}}});
