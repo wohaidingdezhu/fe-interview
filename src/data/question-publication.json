@@ -4135,14 +4135,14 @@
     "quality": "complete",
     "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
     "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-03"
+    "reviewedAt": "2026-12-14"
   },
   "Q443": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
     "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-03"
+    "reviewedAt": "2026-12-14"
   },
   "Q444": {
     "status": "published",
@@ -4198,7 +4198,7 @@
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
     "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "reviewedAt": "2026-12-14"
   },
   "Q452": {
     "status": "published",
@@ -4261,41 +4261,76 @@
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint", "https://www.algomooc.com/exams"],
     "technologyVersion": "机试题型识别与复盘",
-    "reviewedAt": "2026-12-04"
+    "reviewedAt": "2026-12-14"
   },
   "Q461": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
     "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-06"
+    "reviewedAt": "2026-12-14"
   },
   "Q462": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
     "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-06"
+    "reviewedAt": "2026-12-14"
   },
   "Q463": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
     "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-06"
+    "reviewedAt": "2026-12-14"
   },
   "Q464": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
     "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-06"
+    "reviewedAt": "2026-12-14"
   },
   "Q465": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
     "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-06"
+    "reviewedAt": "2026-12-14"
+  },
+  "Q466": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://oi-wiki.org/basic/prefix-sum/", "https://cp-algorithms.com/num_methods/binary_search.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-14"
+  },
+  "Q467": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/description/", "https://cp-algorithms.com/data_structures/stack_queue_modification.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-14"
+  },
+  "Q468": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://cp-algorithms.com/data_structures/stack_queue_modification.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-14"
+  },
+  "Q469": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://oi-wiki.org/basic/prefix-sum/"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-14"
+  },
+  "Q470": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://usaco.guide/plat/sweep-line?lang=cpp"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-14"
   }
 }

@@ -8,7 +8,7 @@ const load = (number, name) => {
   const section = article.split(`## Q${number}｜`)[1]?.split(/\n## Q\d+｜/)[0];
   const code = section?.match(/```js\n([\s\S]*?)\n```/)?.[1];
   assert.ok(code, `缺少 Q${number} 代码`);
-  return runInNewContext(`${code}\n${name}`);
+  return runInNewContext(`${code}\n${name}`, { stdin: '' });
 };
 
 test('区间和计数与暴力枚举一致，包括负数和重复前缀', () => {
@@ -35,6 +35,54 @@ test('最小装运容量与穷举容量一致', () => {
         if (used <= days) break;
       }
       assert.equal(solve(weights, days), expected, `${weights} days=${days}`);
+    }
+  }
+});
+
+test('含负数的最长、最短区间及定长峰值与直接枚举一致', () => {
+  const longest = load(466, 'longestAffordable');
+  const shortest = load(467, 'shortestAtLeast');
+  const peaks = load(468, 'windowPeaks');
+  // 穷举 5 个位置的负数、零和正数，覆盖相等前缀与循环队列回绕。
+  for (let mask = 0; mask < 3 ** 5; mask++) {
+    const nums = Array.from({ length: 5 }, (_, i) => [-2, 0, 3][Math.floor(mask / 3 ** i) % 3]);
+    const ranges = [];
+    for (let i = 0; i < nums.length; i++) {
+      for (let j = i, sum = 0; j < nums.length; j++) {
+        sum += nums[j];
+        ranges.push({ sum, length: j - i + 1 });
+      }
+    }
+    for (const limit of [-4, 0, 1, 3, 7]) {
+      const lengths = ranges.filter(r => r.sum <= limit).map(r => r.length);
+      assert.equal(longest(nums, limit), Math.max(0, ...lengths), `${nums} limit=${limit}`);
+    }
+    for (const target of [1, 3, 4, 7]) {
+      const lengths = ranges.filter(r => r.sum >= target).map(r => r.length);
+      assert.equal(shortest(nums, target), lengths.length ? Math.min(...lengths) : -1, `${nums} target=${target}`);
+    }
+    for (let k = 1; k <= nums.length; k++) {
+      const expected = nums.slice(k - 1).map((_, i) => Math.max(...nums.slice(i, i + k)));
+      assert.deepEqual([...peaks(nums, k)], expected, `${nums} k=${k}`);
+    }
+  }
+});
+
+test('差分与扫描线按各自端点约定处理重叠、相接和同时开始的区间', () => {
+  const loads = load(469, 'finalLoads');
+  const peak = load(470, 'peakUsage');
+  const intervals = [];
+  for (let start = 0; start < 5; start++) {
+    for (let end = start + 1; end <= 5; end++) intervals.push([start, end]);
+  }
+  for (const [a, b] of intervals) {
+    for (const [c, d] of intervals) {
+      // 时间段 [a, b) 对应从 1 开始编号的服务器 [a + 1, b]。
+      const expected = Array.from({ length: 5 }, (_, t) =>
+        (a <= t && t < b ? 2 : 0) + (c <= t && t < d ? 3 : 0));
+      assert.deepEqual([...loads(5, [[a + 1, b, 2], [c + 1, d, 3]])], expected);
+      const max = Math.max(...expected);
+      assert.deepEqual([...peak([[a, b, 2], [c, d, 3]])], [max, expected.indexOf(max)]);
     }
   }
 });

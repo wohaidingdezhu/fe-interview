@@ -2,13 +2,13 @@
 id: "interview-huawei-od"
 title: "华为 OD 机试：备考路线与算法练习"
 category: "华为 OD 机试"
-description: "从输入输出到排序、滑动窗口、前缀和、搜索、贪心和动态规划，循序准备机试。"
+description: "从输入输出到滑动窗口、前缀和、单调队列、差分与扫描线，结合搜索、贪心和动态规划练习机试。"
 kind: "手写题解"
 tags: ["华为OD", "机试", "JavaScript", "算法"]
 aliases: ["华为 OD", "OD机考", "机试准备", "ACM输入输出"]
 related: ["interview-coding"]
 addedAt: "2026-12-03"
-updatedAt: "2026-12-06"
+updatedAt: "2026-12-14"
 reviewedAt: "2026-12-06"
 order: 125
 status: published
@@ -199,7 +199,7 @@ function longestWithinLimit(nums, limit) {
 }
 ```
 
-例如 `[2, 1, 0, 3]`、`limit = 3` 返回 `3`。非负数保证扩大窗口不会让和变小，左端右移不会让和增大；左右指针各最多移动 n 次，时间 O(n)、额外空间 O(1)。**追问**：如果允许负数还能直接用吗？不能，例如 `[4, -2]`、限制为 3，整段合法，但算法会过早丢掉 4。
+例如 `[2, 1, 0, 3]`、`limit = 3` 返回 `3`。非负数保证扩大窗口不会让和变小，左端右移不会让和增大；左右指针各最多移动 n 次，时间 O(n)、额外空间 O(1)。**追问**：如果允许负数还能直接用吗？不能，例如 `[4, -2]`、限制为 3，整段合法，但算法会过早丢掉 4。Q466 用这个反例演示如何改用前缀最大值和二分查找。
 
 ---
 
@@ -216,7 +216,7 @@ function makeRangeSum(nums) {
 }
 ```
 
-例如数组 `[3, -1, 4, 2]`，查询 `[1, 3]` 得到 `5`。`prefix[i]` 表示前 `i` 个数之和，左闭右闭区间要用 `prefix[right + 1] - prefix[left]`。预处理时间及空间 O(n)，单次查询 O(1)；如果数组经常修改，静态前缀和要重建，可根据需求考虑树状数组等结构。
+例如数组 `[3, -1, 4, 2]`，查询 `[1, 3]` 得到 `5`。`prefix[i]` 表示前 `i` 个数之和，左闭右闭区间要用 `prefix[right + 1] - prefix[left]`。预处理时间及空间 O(n)，单次查询 O(1)；如果数组经常修改，静态前缀和要重建，可根据需求考虑树状数组等结构。如果只在全部修改结束后输出一次，先看 Q469 的差分数组。
 
 ---
 
@@ -410,6 +410,8 @@ function countTargetRanges(nums, target) {
 ```
 
 例如 `[1, -1, 1]`、目标 `1` 返回 `3`；`[0, 0]`、目标 `0` 返回 `3`。预期时间 O(n)、空间 O(n)。假设中间和及计数在 JavaScript 安全整数范围内；不要先登记当前前缀，否则目标为 0 时会多算空区间。
+
+**换个问法**：和恰好等于目标时，求数量要记出现次数，求最长长度要记首次出现的位置，求最短长度要记最近一次出现的位置。如果条件改成和至少达到目标，单查一个键就会漏解，见 Q467。
 
 ---
 
@@ -683,6 +685,15 @@ function canReachOnce(nums, target) {
 | 寻找右侧第一个更大值 | 单调栈 | 注意严格大于还是允许相等；Q463 |
 | 单调可行条件下求最小值 | 二分答案 | 上界必须可行，检查函数应符合题意；Q464 |
 | 非空连续片段的最大和 | 线性动态规划 | 全负数时不能默认答案为 0；Q465 |
+| 含负数，和不超过上限的最长区间 | 前缀最大值 + 二分 | 找到最早达到门槛的前缀；Q466 |
+| 含负数，和至少达到目标的最短区间 | 前缀和 + 单调队列 | 队首达标后结算，队尾淘汰更早且更大的前缀；Q467 |
+| 每个固定窗口内的峰值 | 单调队列 | 存下标以识别过期值，队首取最大值；Q468 |
+| 批量修改连续编号，最后一次输出 | 差分数组 | 闭区间在右端点的下一格撤销；Q469 |
+| 时刻跨度大，只问最大并发 | 扫描线 | 左闭右开区间在结束时撤销，同一时刻合并后统计；Q470 |
+
+**区间题练习顺序**：先做 Q442，再把输入换成含负数的 Q466。接着将目标从“最长且不超限”改成“最短且达标”，用 Q467 解释为什么要换掉候选起点。做完 Q468 后，比较两道单调队列题中队首出队的理由。最后用 Q469 和 Q470 对照端点规则。
+
+Q466–Q470 都是本站编写的专项练习。选择 JavaScript，复制整段代码即可运行默认样例。也可以在「练习输入」中按题意填入空白分隔的整数。假设输入格式合法，所有数值及运算结果均在安全整数范围内。
 
 复盘每题时，至少记录：**为什么选择它、状态或不变量是什么、复杂度是否满足范围、哪组反例能打破错误解法**。计时做完模拟卷后，优先修复读题、输入输出和边界错误，再针对薄弱题型各做两到三道变式。
 
@@ -812,5 +823,204 @@ function maxSubarraySum(nums) {
 ```
 
 `[-3, -1, -4]` 返回 `-1`；`[2, -1, 3]` 返回 `4`。约定输入非空且计算结果在安全整数范围内。时间 O(n)、空间 O(1)；如果需要输出起止位置，还需在状态变化时记录下标。
+
+---
+
+## Q466｜允许负数时，怎样找到和不超过上限的最长连续区间？
+
+一天内每笔操作会增加或退回费用。给定整数数组和上限 `limit`，求总费用不超过上限的最长非空连续区间长度，无解输出 `0`。输入依次为 `n limit` 和 n 个整数，n 至多 10 万。
+
+**先试反例**。输入 `2 3 4 -2`，读到 4 时就缩小窗口，会丢掉后面可以被退款抵消的费用。正确答案是 2。
+
+**推导**。令 `P[j]` 为前 j 项之和。固定右端 j，区间 `[i, j)` 合法等价于 `P[i] >= P[j] - limit`。为了尽量长，要找最早的 i。原始前缀和会上下波动，改为维护 `high[i] = max(P[0], …, P[i])`。它第一次达到门槛时，必然是当前位置的前缀和让它达标，所以可以直接用这个下标计算长度。
+
+```js
+function longestAffordable(nums, limit) {
+  const high = [0]; // 空前缀允许区间从第一笔开始
+  let sum = 0, best = 0;
+  for (let j = 1; j <= nums.length; j++) {
+    sum += nums[j - 1];
+    const threshold = sum - limit;
+    // 只查已有的前缀 [0, j)，返回 j 表示没有合法起点。
+    let left = 0, right = j;
+    while (left < right) {
+      const mid = Math.floor((left + right) / 2);
+      if (high[mid] >= threshold) right = mid;
+      else left = mid + 1;
+    }
+    best = Math.max(best, j - left);
+    high.push(Math.max(high[j - 1], sum));
+  }
+  return best;
+}
+
+const [n, limit, ...costs] = (stdin.trim() || '2 3 4 -2').split(/\s+/).map(Number);
+console.log(longestAffordable(costs.slice(0, n), limit));
+```
+
+**手算**。第一笔的门槛是 1，只有空前缀 0，找不到起点。第二笔的门槛变成 -1，在 `[0, 4]` 中第一个达标的位置为 0，长度为 `2 - 0 = 2`。时间 O(n log n)，空间 O(n)。如果没有退款且上限非负，Q442 的双指针可降到 O(n) 时间和 O(1) 额外空间。
+
+---
+
+## Q467｜含负数的数组中，怎样用单调队列找和至少为目标值的最短区间？
+
+某服务每分钟的净收益可正可负，求累计收益至少为正整数 `target` 的最短非空连续时段长度，无解输出 `-1`。输入依次为 `n target` 和 n 个整数，n 至多 10 万。
+
+输入 `3 5 2 -3 5` 应输出 `1`。整段和只有 4，如果只在窗口达标后才尝试移除左端，就看不到最后一分钟单独达标。
+
+**队列里存什么？** 存候选起点的前缀下标，按下标递增、前缀和严格递增排列。右端每前进一步，做两种不同的删除。
+
+- **从头结算**。若 `P[j] - P[i] >= target`，起点 i 已经找到它能配到的最早终点。换更晚的终点只会更长。继续检查下一个起点，看能否更短。
+- **从尾淘汰**。若 `i < j` 且 `P[i] >= P[j]`，以后从 j 开始能得到更大的和或相同的和，且长度更短。旧起点 i 可以丢弃。
+
+```js
+function shortestAtLeast(nums, target) {
+  const prefix = [0], queue = [0];
+  let head = 0, best = Infinity;
+  for (let j = 1; j <= nums.length; j++) {
+    prefix.push(prefix[j - 1] + nums[j - 1]);
+    // 用 head 移动队首，避免每次删除都搬动整个数组。
+    while (head < queue.length && prefix[j] - prefix[queue[head]] >= target) {
+      best = Math.min(best, j - queue[head]);
+      head++;
+    }
+    // 相同前缀和保留较晚的下标，可以得到更短的区间。
+    while (head < queue.length && prefix[queue[queue.length - 1]] >= prefix[j]) {
+      queue.pop();
+    }
+    queue.push(j);
+  }
+  return best === Infinity ? -1 : best;
+}
+
+const [n, target, ...gains] = (stdin.trim() || '3 5 2 -3 5').split(/\s+/).map(Number);
+console.log(shortestAtLeast(gains.slice(0, n), target));
+```
+
+**跟踪队列**。示例前缀和为 `[0, 2, -1, 4]`。读到 -1 时，下标 0 和 1 都从队尾删除，只剩新下标 2。读到 4 时，`4 - (-1) = 5`，从队首取出 2，得到长度 1。每个下标最多入队、出队各一次，时间和空间均为 O(n)。
+
+**追问**：为什么队首用 `while`？试试 `3 5 1 1 5`。最后一步三个起点都达标，只弹一次会得到 3，漏掉答案 1。
+
+---
+
+## Q468｜滑动窗口最大值如何用单调队列在线性时间求出？
+
+给出 n 次延迟采样，按时间顺序输出每连续 k 次采样的最大值。输入为 `n k` 和 n 个整数，满足 `1 ≤ k ≤ n ≤ 100000`。输入 `6 3 4 4 1 2 5 3` 应输出 `4 4 5 5`。
+
+**先想清楚重复值**。前两次采样都是 4。窗口右移时，第一个 4 过期，第二个还在。保留下标才能区分它们。遇到更晚且不小的值，旧值更早过期，以后不可能单独成为最大值。
+
+```js
+function windowPeaks(nums, k) {
+  const queue = new Array(k), peaks = [];
+  let head = 0, tail = 0;
+  for (let i = 0; i < nums.length; i++) {
+    // [head, tail) 是有效队列，取模后反复使用 k 个存储位置。
+    if (head < tail && queue[head % k] <= i - k) head++;
+    // 从队首到队尾，采样值严格递减。相等时保留更新的下标。
+    while (head < tail && nums[queue[(tail - 1) % k]] <= nums[i]) tail--;
+    queue[tail % k] = i;
+    tail++;
+    if (i >= k - 1) peaks.push(nums[queue[head % k]]);
+  }
+  return peaks;
+}
+
+const [n, k, ...values] = (stdin.trim() || '6 3 4 4 1 2 5 3').split(/\s+/).map(Number);
+console.log(windowPeaks(values.slice(0, n), k).join(' '));
+```
+
+**和 Q467 对比**。这里每次只往前走一格，队首最多过期一个下标，用 `if` 即可。读出峰值后要保留队首，它还可能是下一个窗口的峰值。每个下标最多进出队列各一次，时间 O(n)，除输入输出外队列占 O(k) 空间。
+
+**动手变式**。改成求每个窗口的最小值，只需把队尾淘汰条件中的 `<=` 改成 `>=`。用同一组输入验证，应得到 `1 1 1 2`。
+
+---
+
+## Q469｜大量连续区间加法，怎样用差分数组一次算出最终结果？
+
+有 n 台服务器，编号从 1 到 n，初始负载都是 0。每条指令 `l r delta` 给编号在闭区间 `[l, r]` 的服务器统一增加 delta，负数表示减少。输入先给 `n m`，再给 m 条指令。只在最后输出每台服务器的负载。n 和 m 均不超过 10 万，端点合法。
+
+**练习输入**
+
+```text
+5 3
+1 3 2
+3 5 4
+2 2 -1
+```
+
+输出 `2 1 6 4 4`。第 3 台同时落在前两条指令内，负载为 6。第二条指令覆盖最后一台，必须给撤销操作预留位置。
+
+**思路**。沿着编号从左到右扫描。只在 l 处记下增量，在 `r + 1` 处记下相反的增量。两次变化之间，累加值自然包含这条指令的影响。
+
+```js
+function finalLoads(n, updates) {
+  // 下标 0 留空，n + 1 专门接收右端点为 n 的撤销操作。
+  const diff = Array(n + 2).fill(0);
+  for (const [left, right, delta] of updates) {
+    diff[left] += delta;
+    diff[right + 1] -= delta;
+  }
+  const loads = [];
+  let current = 0;
+  for (let i = 1; i <= n; i++) {
+    current += diff[i]; // 累加变化量，还原当前位置的实际负载
+    loads.push(current);
+  }
+  return loads;
+}
+
+const [n, m, ...data] = (stdin.trim() || '5 3 1 3 2 3 5 4 2 2 -1').split(/\s+/).map(Number);
+const updates = Array.from({ length: m }, (_, i) => data.slice(3 * i, 3 * i + 3));
+console.log(finalLoads(n, updates).join(' '));
+```
+
+**自查**。样例中下标 1 到 6 的差分值为 `[2, -1, 5, -2, 0, -4]`，累加前 5 项就得到输出。算法耗时 O(n + m)，除输入输出外占 O(n) 空间。Q443 适合数据固定后多次查询，这里适合多次修改后统一读取。如果每次修改后都要立刻回答查询，反复重算前缀会失去优势。
+
+---
+
+## Q470｜时间戳很稀疏时，怎样用扫描线求并发峰值和首次出现时刻？
+
+每条任务 `start end units` 在时间段 `[start, end)` 占用 units 个资源。输入首个整数 m 表示任务数，接下来是 m 条任务。输出最大同时占用量及首次达到峰值的时刻。没有任务时输出 `0 -1`。约定 `0 ≤ start < end ≤ 10^9`，units 为正整数，任务至多 10 万条。
+
+**练习输入**
+
+```text
+4
+1 4 3
+2 4 2
+4 7 5
+8 9 5
+```
+
+输出 `5 2`。时刻 4 有两个任务结束、一个任务开始，净变化为 0。如果先加 5 就更新峰值，会误报 10。时刻 8 再次达到 5，也不能覆盖最早的时刻 2。
+
+```js
+function peakUsage(tasks) {
+  const changes = new Map();
+  for (const [start, end, units] of tasks) {
+    // 左闭右开，资源在 end 就已释放。同一时刻的变化先合并。
+    changes.set(start, (changes.get(start) ?? 0) + units);
+    changes.set(end, (changes.get(end) ?? 0) - units);
+  }
+  let current = 0, peak = 0, first = -1;
+  // 只访问有变化的时间点，按数值排序，防止 10 排在 2 前面。
+  for (const time of [...changes.keys()].sort((a, b) => a - b)) {
+    current += changes.get(time);
+    if (current > peak) {
+      peak = current;
+      first = time; // 严格增大才刷新，保留首次达到峰值的时刻
+    }
+  }
+  return [peak, first];
+}
+
+const [m, ...data] = (stdin.trim() || '4 1 4 3 2 4 2 4 7 5 8 9 5').split(/\s+/).map(Number);
+const tasks = Array.from({ length: m }, (_, i) => data.slice(3 * i, 3 * i + 3));
+console.log(peakUsage(tasks).join(' '));
+```
+
+**如何选型**。Q469 要列出每个编号的结果，可以直接开数组。这里相邻事件之间占用量恒定，哪怕空闲一亿秒也只需处理两端。设不同事件时刻有 u 个，按哈希表平均常数操作估计，时间 O(m + u log u)，辅助空间 O(u)。
+
+**追问**。如果还要求峰值持续的总时长，先求出峰值，再按时间顺序扫描一遍。处理完时刻 t 的变化后，若当前值等于峰值，就累加到下一事件的时间差。样例中为 `(4 - 2) + (7 - 4) + (9 - 8) = 6`。
 
 ---
