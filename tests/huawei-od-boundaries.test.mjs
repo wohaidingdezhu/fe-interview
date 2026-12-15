@@ -71,6 +71,7 @@ test('含负数的最长、最短区间及定长峰值与直接枚举一致', ()
 test('差分与扫描线按各自端点约定处理重叠、相接和同时开始的区间', () => {
   const loads = load(469, 'finalLoads');
   const peak = load(470, 'peakUsage');
+  const duration = load(471, 'peakDuration');
   const intervals = [];
   for (let start = 0; start < 5; start++) {
     for (let end = start + 1; end <= 5; end++) intervals.push([start, end]);
@@ -82,7 +83,25 @@ test('差分与扫描线按各自端点约定处理重叠、相接和同时开�
         (a <= t && t < b ? 2 : 0) + (c <= t && t < d ? 3 : 0));
       assert.deepEqual([...loads(5, [[a + 1, b, 2], [c + 1, d, 3]])], expected);
       const max = Math.max(...expected);
-      assert.deepEqual([...peak([[a, b, 2], [c, d, 3]])], [max, expected.indexOf(max)]);
+      const tasks = [[a, b, 2], [c, d, 3]];
+      assert.deepEqual([...peak(tasks)], [max, expected.indexOf(max)]);
+      assert.deepEqual([...duration(tasks)], [max, expected.filter(value => value === max).length]);
+    }
+  }
+});
+
+test('首次超限的二分判定与逐条模拟一致，覆盖全程合法、零增量和恰好满载', () => {
+  const firstOverload = load(472, 'firstOverload');
+  const instructions = [[1, 1, 1], [2, 2, 2], [1, 2, 1], [1, 2, 0]];
+  for (const capacities of [[0, 0], [1, 2], [3, 1], [4, 8]]) {
+    for (let mask = 0; mask < 4 ** 4; mask++) {
+      const updates = Array.from({ length: 4 }, (_, i) => instructions[Math.floor(mask / 4 ** i) % 4]);
+      const loads = [0, 0];
+      const index = updates.findIndex(([left, right, delta]) => {
+        for (let id = left; id <= right; id++) loads[id - 1] += delta;
+        return loads.some((load, i) => load > capacities[i]);
+      });
+      assert.equal(firstOverload(capacities, updates), index + 1, JSON.stringify({ capacities, updates }));
     }
   }
 });

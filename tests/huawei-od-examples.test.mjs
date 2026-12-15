@@ -124,16 +124,23 @@ test('区间专题在练习区可直接运行默认样例，也可替换为多�
     assert.equal(output.length, 1, `Q${number} 应只输出一行`);
     return output[0];
   };
+  assert.equal(run(442, ''), '3');
+  assert.equal(run(443, ''), '5');
+  assert.equal(run(451, ''), '3');
   for (const [number, sample, input, expected] of [
     [466, '2', '3 -2\n1 2 3', '0'],
     [467, '1', '3 5\n1 1 5', '1'],
     [468, '4 4 5 5', '4 2\r\n-4 -3 -2 -5\r\n', '-3 -2 -2'],
     [469, '2 1 6 4 4', '3 2\n1 3 2\n3 3 -2', '2 2 0'],
     [470, '5 2', '2\n10 1000000000 4\n2 10 4', '4 2'],
+    [471, '5 6', '2\n0 100 2\n100 101 3', '3 1'],
+    [472, '3', '2 2\n2 2\n1 2 2\n2 2 1', '2'],
   ]) {
     assert.equal(run(number, ''), sample, `Q${number} 默认样例`);
     assert.equal(run(number, input), expected, `Q${number} 多行输入`);
   }
   assert.equal(run(469, '3 0'), '0 0 0');
   assert.equal(run(470, '0'), '0 -1');
+  assert.equal(run(471, '0'), '0 0');
+  assert.equal(run(472, '1 0 0'), '0');
 });

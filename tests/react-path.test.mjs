@@ -7,7 +7,7 @@ import { learningTargets } from '../src/learning-view.ts';
 import { findLearningPath, learningPaths, learningPathHref } from '../src/learning-paths.ts';
 import { createStudySession, parseStudySession, studyQueue } from '../src/study-session.ts';
 
-test('学习路径只引用已公开内容，React 与 AI 的顺序及暂停地址可持久化', async () => {
+test('学习路径只引用已公开内容，React、AI 和华为 OD 的顺序及暂停地址可持久化', async () => {
   const assets = contentAssets(selectPublished(await readLibrary()));
   const questions = JSON.parse(assets.assets.find(asset => asset.fileName === assets.catalog.questionsPath).source);
   const targets = learningTargets(questions, assets.catalog.articles);
@@ -26,5 +26,7 @@ test('学习路径只引用已公开内容，React 与 AI 的顺序及暂停地�
   }
   assert.deepEqual(findLearningPath('react-basics').steps.map(step => step.key), ['q:206', 'a:react-state', 'a:closure', 'q:204', 'q:226', 'q:227', 'a:use-persist-fn']);
   assert.deepEqual(findLearningPath('ai-basics').steps.map(step => step.key), ['a:ai-fundamentals', 'a:rag-basics', 'a:ai-agent-basics', 'a:ai-evaluation']);
+  assert.deepEqual(findLearningPath('od-intervals').steps.map(step => step.key),
+    [440, 442, 443, 451, 466, 467, 468, 469, 470, 471, 472].map(number => `q:${number}`));
   assert.equal(findLearningPath('unknown'), undefined);
 });

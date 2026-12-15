@@ -197,6 +197,8 @@ function longestWithinLimit(nums, limit) {
   }
   return best;
 }
+
+console.log(longestWithinLimit([2, 1, 0, 3], 3)); // 3，取前 3 项
 ```
 
 例如 `[2, 1, 0, 3]`、`limit = 3` 返回 `3`。非负数保证扩大窗口不会让和变小，左端右移不会让和增大；左右指针各最多移动 n 次，时间 O(n)、额外空间 O(1)。**追问**：如果允许负数还能直接用吗？不能，例如 `[4, -2]`、限制为 3，整段合法，但算法会过早丢掉 4。Q466 用这个反例演示如何改用前缀最大值和二分查找。
@@ -214,6 +216,9 @@ function makeRangeSum(nums) {
   for (const value of nums) prefix.push(prefix[prefix.length - 1] + value);
   return (left, right) => prefix[right + 1] - prefix[left];
 }
+
+const rangeSum = makeRangeSum([3, -1, 4, 2]);
+console.log(rangeSum(1, 3)); // 5，下标从 0 开始，两端都计入
 ```
 
 例如数组 `[3, -1, 4, 2]`，查询 `[1, 3]` 得到 `5`。`prefix[i]` 表示前 `i` 个数之和，左闭右闭区间要用 `prefix[right + 1] - prefix[left]`。预处理时间及空间 O(n)，单次查询 O(1)；如果数组经常修改，静态前缀和要重建，可根据需求考虑树状数组等结构。如果只在全部修改结束后输出一次，先看 Q469 的差分数组。
@@ -407,6 +412,8 @@ function countTargetRanges(nums, target) {
   }
   return answer;
 }
+
+console.log(countTargetRanges([0, 0], 0)); // 3，两个单元素区间加上整个数组
 ```
 
 例如 `[1, -1, 1]`、目标 `1` 返回 `3`；`[0, 0]`、目标 `0` 返回 `3`。预期时间 O(n)、空间 O(n)。假设中间和及计数在 JavaScript 安全整数范围内；不要先登记当前前缀，否则目标为 0 时会多算空区间。
@@ -690,10 +697,12 @@ function canReachOnce(nums, target) {
 | 每个固定窗口内的峰值 | 单调队列 | 存下标以识别过期值，队首取最大值；Q468 |
 | 批量修改连续编号，最后一次输出 | 差分数组 | 闭区间在右端点的下一格撤销；Q469 |
 | 时刻跨度大，只问最大并发 | 扫描线 | 左闭右开区间在结束时撤销，同一时刻合并后统计；Q470 |
+| 峰值分多次出现，求总时长 | 扫描线 + 相邻时刻差 | 出现更高峰值时，旧峰值时长要清零；Q471 |
+| 按顺序追加非负负载，求首次超限 | 二分指令条数 + 差分 | 先证明超限后不会恢复，再找第一条失败指令；Q472 |
 
-**区间题练习顺序**：先做 Q442，再把输入换成含负数的 Q466。接着将目标从“最长且不超限”改成“最短且达标”，用 Q467 解释为什么要换掉候选起点。做完 Q468 后，比较两道单调队列题中队首出队的理由。最后用 Q469 和 Q470 对照端点规则。
+**区间题练习顺序**：先做 Q442，再把输入换成含负数的 Q466。接着将目标从“最长且不超限”改成“最短且达标”，用 Q467 解释为什么要换掉候选起点。做完 Q468 后，比较两道单调队列题中队首出队的理由。接着用 Q469 和 Q470 对照端点规则，最后独立完成 Q471 和 Q472。可从首页的「华为 OD 学习路径」进入分步练习。
 
-Q466–Q470 都是本站编写的专项练习。选择 JavaScript，复制整段代码即可运行默认样例。也可以在「练习输入」中按题意填入空白分隔的整数。假设输入格式合法，所有数值及运算结果均在安全整数范围内。
+Q466–Q472 都是本站编写的专项练习。选择 JavaScript，复制整段代码即可运行默认样例。也可以在「练习输入」中按题意填入空白分隔的整数。假设输入格式合法，所有数值及运算结果均在安全整数范围内。
 
 复盘每题时，至少记录：**为什么选择它、状态或不变量是什么、复杂度是否满足范围、哪组反例能打破错误解法**。计时做完模拟卷后，优先修复读题、输入输出和边界错误，再针对薄弱题型各做两到三道变式。
 
@@ -1021,6 +1030,122 @@ console.log(peakUsage(tasks).join(' '));
 
 **如何选型**。Q469 要列出每个编号的结果，可以直接开数组。这里相邻事件之间占用量恒定，哪怕空闲一亿秒也只需处理两端。设不同事件时刻有 u 个，按哈希表平均常数操作估计，时间 O(m + u log u)，辅助空间 O(u)。
 
-**追问**。如果还要求峰值持续的总时长，先求出峰值，再按时间顺序扫描一遍。处理完时刻 t 的变化后，若当前值等于峰值，就累加到下一事件的时间差。样例中为 `(4 - 2) + (7 - 4) + (9 - 8) = 6`。
+**追问**。如果还要求峰值持续的总时长，先求出峰值，再按时间顺序扫描一遍。处理完时刻 t 的变化后，若当前值等于峰值，就累加到下一事件的时间差。样例中为 `(4 - 2) + (7 - 4) + (9 - 8) = 6`。Q471 演示怎样只扫描一遍有序事件就算出总时长。
+
+---
+
+## Q471｜并发峰值出现多次，怎样计算它持续的总时长？
+
+**独立练习**。一批任务分别在 `[start, end)` 占用 `units` 个资源。先输入任务数 m，接着每条任务输入三个整数 `start end units`。输出峰值和处于峰值的总时长。若没有任务，输出 `0 0`。任务不超过 10 万条，`0 ≤ start < end ≤ 10^9`，每条占用量为 1 到 10 万之间的整数。
+
+```text
+4
+1 4 3
+2 4 2
+4 7 5
+8 9 5
+```
+
+**先画时间轴**。时刻 4 结束的两条任务恰好释放 5 个资源，同时又有任务占用 5 个。这个时刻的净变化为零。
+
+| 时段 | 占用量 | 对最终峰值时长的贡献 |
+| --- | --- | --- |
+| [1, 2) | 3 | 0 |
+| [2, 4) | 5 | 2 |
+| [4, 7) | 5 | 3 |
+| [7, 8) | 0 | 0 |
+| [8, 9) | 5 | 1 |
+
+因此输出 `5 6`。如果只用最后结束时刻减去首次峰值时刻，会误把中间空闲的 1 个时间单位算进去。
+
+**解题思路**。先合并每个时刻的变化量。处理完时刻 t 的变化后，当前占用量一直保持到下一个事件。若它超过此前最高值，就用这一段的长度替换旧时长；若持平，就累加。
+
+```js
+function peakDuration(tasks) {
+  const changes = new Map();
+  for (const [start, end, units] of tasks) {
+    changes.set(start, (changes.get(start) ?? 0) + units);
+    changes.set(end, (changes.get(end) ?? 0) - units);
+  }
+  const times = [...changes.keys()].sort((a, b) => a - b);
+  let current = 0, peak = 0, duration = 0;
+  // 最后一个事件之后所有任务都结束了，不再产生有效时段。
+  for (let i = 0; i + 1 < times.length; i++) {
+    current += changes.get(times[i]);
+    const length = times[i + 1] - times[i];
+    if (current > peak) {
+      peak = current;
+      duration = length; // 原来累计的时长对应旧峰值，全部作废
+    } else if (current === peak) {
+      duration += length;
+    }
+  }
+  return [peak, duration];
+}
+
+const [m, ...data] = (stdin.trim() || '4 1 4 3 2 4 2 4 7 5 8 9 5').split(/\s+/).map(Number);
+const tasks = Array.from({ length: m }, (_, i) => data.slice(3 * i, 3 * i + 3));
+console.log(peakDuration(tasks).join(' '));
+```
+
+**自测**。把练习输入改为 `2 0 100 2 100 101 3`，输出应为 `3 1`。设不同事件时刻有 u 个，按哈希操作平均常数时间估计，总时间 O(m + u log u)，辅助空间 O(u)。若题目只问有任务运行的总时长，每段只需判断 `current > 0`，样例会得到 7。
+
+---
+
+## Q472｜按顺序增加服务器负载，怎样找出第一条超限指令？
+
+**独立练习**。n 台服务器编号为 1 到 n，初始负载为 0。第一行输入 `n m`，第二行输入每台服务器的容量，随后 m 行按顺序给出 `left right delta`。每条指令给闭区间内的每台服务器增加 delta。找出第一次使任意服务器负载**严格超过**其容量的指令编号，从 1 开始。全部合法输出 0。
+
+约定 `1 ≤ n ≤ 100000`、`0 ≤ m ≤ 100000`，容量和增量均为 0 到 10 亿之间的整数，区间端点合法。
+
+```text
+3 4
+5 4 6
+1 2 2
+2 3 2
+1 3 1
+3 3 3
+```
+
+**手算**。前两条执行后负载为 `[2, 4, 2]`，第 2 台刚好满载。第三条执行后变为 `[3, 5, 3]`，第 2 台超限，所以输出 `3`。
+
+**把两种方法组合起来**。先问“前 k 条执行完后是否超限”。用 Q469 的差分数组一次检查这 k 条指令。因为增量非负，任何一台服务器超限后都不会自行恢复，因此可以像 Q447 一样二分第一个判定为真的 k。这里搜索的是指令序号，服务器编号无需具有单调性。
+
+```js
+function firstOverload(capacities, updates) {
+  const n = capacities.length;
+  const diff = Array(n + 2).fill(0);
+  const overloaded = count => {
+    diff.fill(0); // 每次检查不同的前缀，不能叠加上次检查的结果
+    for (let i = 0; i < count; i++) {
+      const [left, right, delta] = updates[i];
+      diff[left] += delta;
+      diff[right + 1] -= delta;
+    }
+    let load = 0;
+    for (let id = 1; id <= n; id++) {
+      load += diff[id];
+      if (load > capacities[id - 1]) return true; // 相等仍然合法
+    }
+    return false;
+  };
+
+  // 前 0 条一定合法，m + 1 只作哨兵，永远不会传给 overloaded。
+  let low = 0, high = updates.length + 1;
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (overloaded(mid)) high = mid;
+    else low = mid;
+  }
+  return high > updates.length ? 0 : high;
+}
+
+const [n, m, ...data] = (stdin.trim() || '3 4 5 4 6 1 2 2 2 3 2 1 3 1 3 3 3').split(/\s+/).map(Number);
+const capacities = data.slice(0, n);
+const updates = Array.from({ length: m }, (_, i) => data.slice(n + 3 * i, n + 3 * i + 3));
+console.log(firstOverload(capacities, updates));
+```
+
+**复杂度与反例**。一次判定耗时 O(n + k)，最多二分 O(log(m + 1)) 次。含初始化总时间 O(n + (n + m) log(m + 1))，除输入外占 O(n) 空间。若允许撤销负载，容量为 5 的服务器依次收到 `+6、-2、+1`，判定结果为真、假、假。此时检查中点会错过第一条超限指令。小规模数据可以逐条模拟，大规模可考虑用支持区间加和全局最大值查询的线段树维护“负载减容量”。
 
 ---
