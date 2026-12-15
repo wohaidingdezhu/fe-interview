@@ -65,3 +65,13 @@ test('旧标签页延迟写入时保留另一标签页较新的阅读位置', as
   await runLatestPosition(page);
   expect(await readLearning(newer)).toEqual(latest);
 });
+
+test('不存在的单题不会生成新的阅读位置', async ({ page }) => {
+  await delayedPosition(page);
+  await page.goto('/?article=interview-huawei-od&study=1&question=q999999#q999999');
+  await expect(page.getByText('未找到这道题，请从清单目录重新选择。')).toBeVisible();
+  // 等待一次后续交互完成，确认无效题目没有安排延迟写入。
+  await page.getByRole('searchbox', { name: '搜索题目和笔记' }).fill('Q442');
+  await expect(page.locator('.search-results').getByRole('link', { name: /Q442/ })).toBeVisible();
+  expect(await queuedPositions(page)).toBe(0);
+});
