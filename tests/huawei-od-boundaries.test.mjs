@@ -1,15 +1,6 @@
-import { readFile } from 'node:fs/promises';
-import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-
-const article = await readFile(new URL('../src/articles/interview-huawei-od.md', import.meta.url), 'utf8');
-const load = (number, name) => {
-  const section = article.split(`## Q${number}｜`)[1]?.split(/\n## Q\d+｜/)[0];
-  const code = section?.match(/```js\n([\s\S]*?)\n```/)?.[1];
-  assert.ok(code, `缺少 Q${number} 代码`);
-  return runInNewContext(`${code}\n${name}`, { stdin: '' });
-};
+import { load } from './huawei-od-snippets.mjs';
 
 test('区间和计数与暴力枚举一致，包括负数和重复前缀', () => {
   const count = load(451, 'countTargetRanges');
@@ -104,4 +95,32 @@ test('首次超限的二分判定与逐条模拟一致，覆盖全程合法、�
       assert.equal(firstOverload(capacities, updates), index + 1, JSON.stringify({ capacities, updates }));
     }
   }
+});
+
+test('树状数组与线段树逐步对照直接模拟，覆盖整段累加、局部撤销与短暂超限', () => {
+  const queryChanges = load(473, 'queryChanges');
+  const firstSignedOverload = load(474, 'firstSignedOverload');
+  const operations = [[1, 3, 1], [2, 3, 2], [1, 1, 1], [1, 2, -1], [3, 3, -1], [1, 3, -1]];
+  const capacities = [2, 3, 4];
+  let checked = 0;
+  for (let mask = 0; mask < operations.length ** 5; mask++) {
+    const loads = [0, 0, 0], updates = [], commands = [], expected = [];
+    let first = 0;
+    for (let i = 0; i < 5; i++) {
+      const update = operations[Math.floor(mask / operations.length ** i) % operations.length];
+      const [left, right, delta] = update;
+      for (let id = left; id <= right; id++) loads[id - 1] += delta;
+      if (loads.some(value => value < 0)) break; // Q474 保证撤销后负载非负
+      if (!first && loads.some((value, index) => value > capacities[index])) first = i + 1;
+      updates.push(update);
+      commands.push([1, ...update], [2, 1], [2, 2], [2, 3]);
+      expected.push(...loads);
+    }
+    if (updates.length !== 5) continue;
+    const message = JSON.stringify(updates);
+    assert.deepEqual([...queryChanges(3, commands)], expected, message);
+    assert.equal(firstSignedOverload(capacities, updates), first, message);
+    checked++;
+  }
+  assert.ok(checked > 1000);
 });

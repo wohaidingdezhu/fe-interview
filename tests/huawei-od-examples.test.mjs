@@ -1,16 +1,9 @@
-import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { codeFor } from './huawei-od-snippets.mjs';
 
-const article = await readFile(new URL('../src/articles/interview-huawei-od.md', import.meta.url), 'utf8');
-const codeFor = number => {
-  const section = article.split(`## Q${number}｜`)[1]?.split(/\n## Q\d+｜/)[0];
-  const code = section?.match(/```js\n([\s\S]*?)\n```/)?.[1];
-  assert.ok(code, `Q${number} 缺少 JavaScript 示例`);
-  return code;
-};
 const call = (number, expression) => JSON.parse(JSON.stringify(runInNewContext(`${codeFor(number)}\n${expression}`)));
 
 test('机试输入模板处理负数和空输入', () => {
@@ -20,11 +13,8 @@ test('机试输入模板处理负数和空输入', () => {
 });
 
 test('浏览器输入示例使用练习区输入并输出正确结果', () => {
-  const section = article.split('## Q440｜')[1].split(/\n## Q\d+｜/)[0];
-  const snippets = [...section.matchAll(/```js\n([\s\S]*?)\n```/g)];
-  assert.ok(snippets[1], '缺少浏览器输入示例');
   const output = [];
-  runInNewContext(snippets[1][1], { stdin: '3\n2 -1 4\n', console: { log: value => output.push(value) } });
+  runInNewContext(codeFor(440, 1), { stdin: '3\n2 -1 4\n', console: { log: value => output.push(value) } });
   assert.deepEqual(output, [5]);
 });
 
@@ -135,6 +125,8 @@ test('区间专题在练习区可直接运行默认样例，也可替换为多�
     [470, '5 2', '2\n10 1000000000 4\n2 10 4', '4 2'],
     [471, '5 6', '2\n0 100 2\n100 101 3', '3 1'],
     [472, '3', '2 2\n2 2\n1 2 2\n2 2 1', '2'],
+    [473, '0 5 3 -2 5', '3 3\r\n1 1 2 7\r\n2 2\r\n2 3', '7 0'],
+    [474, '3', '1 3\n5\n1 1 6\n1 1 -2\n1 1 1', '1'],
   ]) {
     assert.equal(run(number, ''), sample, `Q${number} 默认样例`);
     assert.equal(run(number, input), expected, `Q${number} 多行输入`);
@@ -143,4 +135,8 @@ test('区间专题在练习区可直接运行默认样例，也可替换为多�
   assert.equal(run(470, '0'), '0 -1');
   assert.equal(run(471, '0'), '0 0');
   assert.equal(run(472, '1 0 0'), '0');
+  assert.equal(run(473, '1 3 1 1 1 -3 2 1 2 1'), '-3 -3');
+  assert.equal(run(474, '1 0 0'), '0');
+  assert.equal(run(474, '2 2 4 4 1 2 4 2 2 1'), '2');
+  assert.equal(run(474, '2 2 4 4 1 2 4 2 2 -1'), '0');
 });

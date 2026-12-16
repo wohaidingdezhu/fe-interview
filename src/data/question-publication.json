@@ -4346,5 +4346,19 @@
     "sources": ["https://oi-wiki.org/basic/prefix-sum/", "https://cp-algorithms.com/num_methods/binary_search.html"],
     "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
     "reviewedAt": "2026-12-14"
+  },
+  "Q473": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://cp-algorithms.com/data_structures/fenwick.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-16"
+  },
+  "Q474": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://cp-algorithms.com/data_structures/segment_tree.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-16"
   }
 }
