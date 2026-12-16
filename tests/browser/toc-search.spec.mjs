@@ -18,6 +18,8 @@ test('目录按题号精确查找、多词筛选、清空和跳转保持当前�
   await input.fill('Q:1');
   await expect(directory.locator('.toc-links a')).toHaveCount(1);
   await expect(directory.locator('.toc-links a')).toHaveAttribute('href', /#q1$/);
+  await input.fill('Ｑ：５ overflow');
+  await expect(directory.locator('.toc-links a')).toHaveAttribute('href', /#q5$/);
   await input.fill('找不到的标题');
   await expect(directory.getByRole('status')).toContainText('没有匹配');
   await expect(directory.locator('.toc-links a')).toHaveCount(0);

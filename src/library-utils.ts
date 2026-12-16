@@ -1,6 +1,6 @@
 import type { ArticleMetadata } from './data-utils';
 import type { SearchDocument } from './search-utils';
-import { searchHits } from './search-utils.ts';
+import { parseSearchQuery, questionDigits, searchHits } from './search-utils.ts';
 export type QuestionEntry = { number: number; title: string; articleId: string; category: string; tags: string[]; status: 'draft' | 'published' };
 export type QuestionSort = 'number-asc' | 'number-desc';
 export type LibraryView = 'home' | 'questions' | 'learning' | 'notes' | 'resources';
@@ -20,8 +20,8 @@ export const articleIdFromLocation = (pathname: string, search: string) => {
   return /\/articles\/([a-z0-9-]+)\/?(?:index\.html)?$/.exec(pathname)?.[1];
 };
 export const exactQuestionNumber = (query: string) => {
-  const match = /^q:?([1-9]\d*)$/i.exec(query.trim());
-  return match ? Number(match[1]) : undefined;
+  const digits = questionDigits(query.trim());
+  return digits ? Number(digits) : undefined;
 };
 export const questionPage = (questions: QuestionEntry[], options: { query: string; category: string; tag: string; page: number; size: number; documents?: SearchDocument[]; ids?: Set<number>; sort?: QuestionSort }) => {
   const query = options.query.trim();
@@ -29,11 +29,13 @@ export const questionPage = (questions: QuestionEntry[], options: { query: strin
   const matches = query && !exact && options.documents ? new Map(searchHits(options.documents, query).map((hit, rank) => [hit.questionNumber, rank])) : undefined;
   const ranks = options.sort ? undefined : matches;
   const direction = options.sort === 'number-desc' ? -1 : 1;
-  const words = query.toLocaleLowerCase().split(/\s+/);
+  const fallback = query && !exact && !matches ? parseSearchQuery(query) : undefined;
   const all = questions.filter(question => (!options.category || question.category === options.category)
     && (!options.tag || question.tags.includes(options.tag)) && (!options.ids || options.ids.has(question.number))
-    && (!query || (exact ? question.number === exact : matches ? matches.has(question.number)
-      : words.every(word => `${question.title} ${question.category} ${question.tags.join(' ')}`.toLocaleLowerCase().includes(word)))))
+    && (!exact || question.number === exact)
+    && (!matches || matches.has(question.number))
+    && (!fallback || (fallback.questions.every(number => number === String(question.number))
+      && fallback.words.every(word => `${question.title} ${question.category} ${question.tags.join(' ')}`.toLocaleLowerCase().includes(word)))))
     .sort((a, b) => ranks ? ranks.get(a.number)! - ranks.get(b.number)! : direction * (a.number - b.number));
   const size = [12, 24, 48].includes(options.size) ? options.size : 12;
   const pages = Math.max(1, Math.ceil(all.length / size));

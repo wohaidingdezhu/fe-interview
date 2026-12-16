@@ -1,19 +1,36 @@
 export type SearchDocument = { id: string; text: string; title?: string; aliases?: string[]; questionNumber?: number; questionTitle?: string; anchor?: string };
 export type SearchHit = SearchDocument & { snippet: string };
 const normalizedText = new WeakMap<SearchDocument, string>();
+
+// 只转换形如 Ｑ：１２ 的完整题号，保留普通关键词里的全角符号和代码原文。
+export const questionDigits = (term: string) => {
+  const match = /^[qQｑＱ][:：]?([1-9１-９][0-9０-９]*)$/.exec(term);
+  return match?.[1].normalize('NFKC');
+};
+
+export const parseSearchQuery = (query: string) => {
+  const questions = new Set<string>(), words = new Set<string>();
+  for (const term of query.trim().split(/\s+/)) {
+    if (!term) continue;
+    const digits = questionDigits(term);
+    if (digits) questions.add(digits);
+    else words.add(term.toLocaleLowerCase());
+  }
+  return { questions: [...questions], words: [...words] };
+};
+
 export const searchHits = (documents: SearchDocument[], query: string): SearchHit[] => {
-  const terms = [...new Set(query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean).map(term => term.replace(/^q:([1-9]\d*)$/, 'q$1')))];
+  const { questions, words } = parseSearchQuery(query);
   const result: { hit: SearchHit; score: number }[] = [];
-  if (!terms.length) return [];
-  const questionTerms = terms.filter(term => /^q[1-9]\d*$/.test(term));
-  const words = terms.filter(term => !questionTerms.includes(term));
+  if ((!questions.length && !words.length) || questions.length > 1) return [];
   const phrase = words.join(' ');
+  const firstTerm = words[0] ?? 'q' + questions[0];
   for (const document of documents) {
-    if (!questionTerms.every(term => document.questionNumber === Number(term.slice(1)))) continue;
+    if (questions.length && questions[0] !== String(document.questionNumber)) continue;
     let text = normalizedText.get(document);
     if (text === undefined) { text = document.text.toLocaleLowerCase(); normalizedText.set(document, text); }
     if (!words.every(term => text.includes(term))) continue;
-    const start = Math.max(0, text.indexOf(words[0] ?? terms[0]) - 40), end = Math.min(document.text.length, start + 160);
+    const start = Math.max(0, text.indexOf(firstTerm) - 40), end = Math.min(document.text.length, start + 160);
     const snippet = `${start ? '…' : ''}${document.text.slice(start, end)}${end < document.text.length ? '…' : ''}`;
     const title = (document.title ?? document.questionTitle?.replace(/^Q[1-9]\d*\s*[｜|]\s*/i, '') ?? '').toLocaleLowerCase().trim().replace(/\s+/g, ' ');
     const aliases = (document.aliases ?? []).map(alias => alias.toLocaleLowerCase().trim().replace(/\s+/g, ' '));

@@ -157,4 +157,6 @@ test('学习记录组合搜索保持题号精确匹配', async ({ page }) => {
   await page.reload();
   await expect(search).toHaveValue('HTML Q:1');
   await expect(page.locator('.resource-card')).toHaveCount(1);
+  await search.fill('HTML Ｑ：２');
+  await expect(page.locator('.resource-card h2 a')).toHaveAttribute('href', /#q2$/);
 });

@@ -201,6 +201,9 @@ test('备份明细组合搜索精确匹配题号', async ({ page }) => {
   await search.fill('Q1 什么');
   await expect(items).toHaveCount(1);
   await expect(items.first()).toContainText('Q1｜');
+  await search.fill('Ｑ：１９');
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toContainText('Q19｜');
   await search.fill('Q:1 什么');
   await expect(items).toHaveCount(1);
   await expect(items.first()).toContainText('Q1｜');

@@ -52,6 +52,10 @@ for (const reading of [false, true]) {
     await expect(status).toHaveValue('');
     await expect(links).toHaveCount(39);
 
+    await search.fill('HTML Q：２');
+    await expect(links).toHaveCount(1);
+    await expect(links.locator('span')).toHaveText('2');
+    await expect(links).toHaveAttribute('href', /#q2$/);
     await search.fill('Q1');
     await status.selectOption('review');
     const locate = dialog.getByRole('button', { name: '定位当前项', exact: true });

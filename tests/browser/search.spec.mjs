@@ -41,6 +41,9 @@ test('全文索引失败后仍可用精确题号直达，切回关键词可重�
   await expect(results.locator(':scope > a')).toHaveCount(1);
   await expect(results.getByRole('link', { name: /Q206/ })).toHaveAttribute('href', '?article=interview-react#q206');
   expect(indexRequests).toBe(0);
+  await input.fill('Ｑ：１');
+  await expect(results.locator(':scope > a')).toHaveAttribute('href', /#q1$/);
+  expect(indexRequests).toBe(0);
   await input.fill('词法作用域');
   await expect(results.getByRole('alert')).toContainText('503');
   await input.fill('Q1');

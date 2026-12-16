@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Heading } from './ArticleContent';
+import { parseSearchQuery } from './search-utils';
 import { articleHref } from './library-utils';
 import { NavigationLink as Link, type Navigate } from './NavigationLink';
 import type { Learning } from './useLearning';
@@ -9,9 +10,9 @@ import { studyHref } from './study-session';
 const isQuestion = (heading: Heading) => /^q[1-9]\d*$/.test(heading.id);
 
 export const filterHeadings = (headings: Heading[], query: string) => {
-  const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean).map(term => term.replace(/^q:([1-9]\d*)$/, 'q$1'));
-  return headings.filter(heading => terms.every(term => /^q[1-9]\d*$/.test(term)
-    ? heading.id === term : heading.title.toLocaleLowerCase().includes(term)));
+  const { questions, words } = parseSearchQuery(query);
+  return headings.filter(heading => questions.every(number => heading.id === `q${number}`)
+    && words.every(word => heading.title.toLocaleLowerCase().includes(word)));
 };
 
 export const visibleDesktopHeadings = (headings: Heading[], active: string): Heading[] => {

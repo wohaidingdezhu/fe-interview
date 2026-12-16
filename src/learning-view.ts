@@ -2,6 +2,7 @@ import type { ArticleMetadata } from './data-utils';
 import type { QuestionEntry } from './library-utils';
 import { articleHref } from './library-utils.ts';
 import type { LearningData } from './learning-utils';
+import { parseSearchQuery } from './search-utils.ts';
 import { normalizeCategory } from './categories.ts';
 
 export type LearningTarget = { key: string; title: string; category: string; href: string };
@@ -21,6 +22,17 @@ export const learningTargets = (questions: QuestionEntry[], articles: ArticleMet
 export const matchesLearning = (data: LearningData, key: string, filter: LearningFilter) => {
   const entry = data.entries[key];
   return filter === 'bookmarked' ? Boolean(entry?.bookmarked) : (entry?.status ?? 'unread') === filter;
+};
+
+// 题号只匹配记录键，避免把 Q1 匹配到 Q10 或标题中引用 Q1 的笔记。
+export const learningQuery = (query: string) => {
+  const { questions, words } = parseSearchQuery(query);
+  return (key: string, title: string, extraText: string) => {
+    if (!questions.every(number => key === `q:${number}`)) return false;
+    if (!words.length) return true;
+    const text = `${title} ${extraText}`.toLocaleLowerCase();
+    return words.every(word => text.includes(word));
+  };
 };
 
 type Progress = { total: number; read: number; review: number; unread: number; bookmarked: number };
@@ -43,18 +55,14 @@ export const learningOverview = (targets: LearningTarget[], data: LearningData) 
 export const learningShelf = (targets: LearningTarget[], data: LearningData, params: URLSearchParams) => {
   const filter = learningFilters.find(item => item.value === params.get('filter'))?.value ?? 'bookmarked';
   const category = normalizeCategory(params.get('category') || '');
-  const query = (params.get('q') || '').trim().toLocaleLowerCase();
-  const terms = query.split(/\s+/).filter(Boolean);
+  const matchesQuery = learningQuery(params.get('q') ?? '');
   const kind = ['questions', 'notes'].includes(params.get('kind') ?? '') ? params.get('kind')! : '';
   const sort = ['recent', 'oldest', 'title'].includes(params.get('sort') ?? '') ? params.get('sort')! : filter === 'review' ? 'oldest' : 'recent';
   const size = [12, 24, 48].includes(Number(params.get('size'))) ? Number(params.get('size')) : 12;
   const matching = targets.filter(target => matchesLearning(data, target.key, filter)
     && (!kind || target.key.startsWith(kind === 'questions' ? 'q:' : 'a:'))
     && (!category || normalizeCategory(target.category) === category)
-    && terms.every(word => {
-      const question = /^q:?([1-9]\d*)$/.exec(word);
-      return question ? target.key === `q:${question[1]}` : `${target.title} ${target.category}`.toLocaleLowerCase().includes(word);
-    }))
+    && matchesQuery(target.key, target.title, target.category))
     .sort((a, b) => sort === 'title' ? a.title.localeCompare(b.title, 'zh-CN', { numeric: true }) : sort === 'oldest'
       ? (data.entries[a.key]?.updatedAt ?? '').localeCompare(data.entries[b.key]?.updatedAt ?? '')
       : (data.entries[b.key]?.updatedAt ?? '').localeCompare(data.entries[a.key]?.updatedAt ?? ''));

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { LearningImportChange } from './learning-backup';
 import type { LearningEntry } from './learning-utils';
-import type { LearningTarget } from './learning-view';
+import { learningQuery, type LearningTarget } from './learning-view';
 
 const labels = { added: '新增', updated: '更新', removed: '移除', retained: '保留' };
 const describe = (entry?: LearningEntry) => entry ? `${{ unread: '未读', read: '已读', review: '待复习' }[entry.status]} · ${entry.bookmarked ? '已收藏' : '未收藏'}` : '无记录';
@@ -10,12 +10,9 @@ export const LearningImportChanges = ({ changes, targets }: { changes: LearningI
   const [filter, setFilter] = useState('changed'), [query, setQuery] = useState(''), [page, setPage] = useState(1);
   const heading = useRef<HTMLParagraphElement>(null), focusPage = useRef(false);
   const titles = useMemo(() => new Map(targets.map(target => [target.key, target.title])), [targets]);
-  const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const matchesQuery = learningQuery(query);
   const matches = changes.filter(change => (filter === 'changed' ? change.kind !== 'retained' : change.kind === filter)
-    && words.every(word => {
-      const question = /^q:?([1-9]\d*)$/.exec(word);
-      return question ? change.key === `q:${question[1]}` : `${change.key} ${titles.get(change.key) ?? ''}`.toLocaleLowerCase().includes(word);
-    }))
+    && matchesQuery(change.key, titles.get(change.key) ?? '', change.key))
     .sort((a, b) => a.key.localeCompare(b.key, 'zh-CN', { numeric: true }));
   const pages = Math.max(1, Math.ceil(matches.length / 8)), currentPage = Math.min(page, pages);
   useEffect(() => { setPage(value => Math.min(value, pages)); }, [pages]);

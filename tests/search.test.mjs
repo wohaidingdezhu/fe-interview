@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contentAssets } from '../scripts/content-assets.mjs';
 import { searchDocuments, searchHits } from '../src/search-utils.ts';
-import { questionPage } from '../src/library-utils.ts';
+import { exactQuestionNumber, questionPage } from '../src/library-utils.ts';
 import { filterItems } from '../src/data-utils.ts';
 
 test('目录不携带正文，正文变更只改变对应资产地址；搜索保留正文关键词', () => {
@@ -88,4 +88,26 @@ test('全文搜索支持带冒号的题号及多词精确筛选', () => {
   ];
   assert.deepEqual(searchHits(docs, 'React Q:1').map(hit => hit.id), ['one']);
   assert.deepEqual(searchHits(docs, 'Q:10').map(hit => hit.id), ['ten']);
+});
+
+test('全角与半角题号可混用，普通关键词和非标准题号保持原义', () => {
+  const docs = [
+    { id: 'one', text: 'Q1 React Ａ', questionNumber: 1 },
+    { id: 'other', text: 'Q10 React A 参见 Q1', questionNumber: 10 },
+  ];
+  for (const term of ['Q：1', 'Ｑ：１', 'ｑ:1', 'q１']) {
+    assert.equal(exactQuestionNumber(term), 1);
+    assert.deepEqual(searchHits(docs, 'React ' + term).map(hit => hit.id), ['one']);
+  }
+  assert.equal(exactQuestionNumber('Ｑ：０１'), undefined);
+  assert.equal(exactQuestionNumber('Q①'), undefined);
+  assert.equal(exactQuestionNumber('Q1 React'), undefined);
+  assert.deepEqual(searchHits(docs, 'Ｑ：１ Q1').map(hit => hit.id), ['one']);
+  assert.deepEqual(searchHits(docs, 'Ｑ：１ Q10'), []);
+  assert.deepEqual(searchHits(docs, 'Ａ').map(hit => hit.id), ['one']);
+  const options = { category: '', tag: '', page: 1, size: 12 };
+  const items = [1, 10].map(number => ({ number, title: '状态', category: 'React', tags: [] }));
+  for (const query of ['Ｑ：１', 'React q：１']) {
+    assert.deepEqual(questionPage(items, { ...options, query }).queue.map(q => q.number), [1]);
+  }
 });

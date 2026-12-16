@@ -1,4 +1,4 @@
-import type { LearningTarget } from './learning-view';
+import { learningQuery, type LearningTarget } from './learning-view.ts';
 import { articleIdFromLocation } from './library-utils.ts';
 import type { LearningData, LearningStatus } from './learning-utils';
 
@@ -68,12 +68,13 @@ export const studyProgress = (queue: LearningTarget[], data: LearningData) => {
 };
 
 export const studyDirectory = (queue: LearningTarget[], data: LearningData, query: string, status: LearningStatus | '') => {
-  const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return queue.map((target, index) => ({ ...target, index, status: data.entries[target.key]?.status ?? 'unread' })).filter(target =>
-    (!status || target.status === status) && words.every(word => {
-      const question = /^q:?([1-9]\d*)$/.exec(word);
-      return question ? target.key === `q:${question[1]}` : `${target.title} ${target.category}`.toLocaleLowerCase().includes(word);
-    }));
+  const matchesQuery = learningQuery(query);
+  // 目录展示清单原始序号，先记录下标再筛选。
+  return queue.flatMap((target, index) => {
+    const current = data.entries[target.key]?.status ?? 'unread';
+    if ((status && current !== status) || !matchesQuery(target.key, target.title, target.category)) return [];
+    return [{ ...target, index, status: current }];
+  });
 };
 
 // 只从当前公开目录生成标题与地址，不信任会话存储中的链接。
