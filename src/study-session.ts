@@ -77,7 +77,7 @@ export const studyDirectory = (queue: LearningTarget[], data: LearningData, quer
 };
 
 // 只从当前公开目录生成标题与地址，不信任会话存储中的链接。
-export const studyQueue = (session: StudySession, targets: LearningTarget[]) => {
+export const studyQueue = (session: Pick<StudySession, 'keys'>, targets: LearningTarget[]) => {
   const byKey = new Map(targets.map(target => [target.key, target]));
   return session.keys.flatMap(key => { const target = byKey.get(key); return target ? [target] : []; });
 };

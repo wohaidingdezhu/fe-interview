@@ -48,6 +48,8 @@ npm run preview
 | 正文加载、重试、目录和阅读位置 | `useArticleReader.ts`、`ArticleReader.tsx` | 请求过期后忽略结果，单题渲染完成后才记录位置 |
 | 页面标题、摘要和分享信息 | `usePageMetadata.ts` | 题目标题随学习项切换，离开文章后移除文章结构化数据 |
 | 学习路径及两个入口 | `learning-paths.ts`、`LearningPathLinks.tsx` | 只引用公开题号和笔记 ID，暂停和恢复沿用原顺序 |
+| 学习目录和清单恢复 | `useLearningCatalog.ts`、`study-session.ts` | 纯笔记清单无需加载题库，路径增加步骤后旧清单仍按保存的顺序恢复 |
+| 学习进度与分类统计 | `learning-view.ts`、`LearningPage.tsx`、`LearningOverview.tsx` | 总览和筛选按钮共用同一份统计，切换筛选时总进度保持不变 |
 
 ## 业务源码风格
 

@@ -1,6 +1,5 @@
-import { useLayoutEffect, useState } from 'react';
-import { articles, useQuestions } from './content';
-import { learningTargets } from './learning-view';
+import { useLayoutEffect, useMemo, useState } from 'react';
+import { useLearningCatalog } from './useLearningCatalog';
 import { learningPathHref, type LearningPathDefinition } from './learning-paths';
 import { studyDirectory, studyProgress } from './study-session';
 import { NavigationLink as Link, type Navigate } from './NavigationLink';
@@ -11,10 +10,10 @@ import type { Learning } from './useLearning';
 import type { Study } from './useStudySession';
 
 export const LearningPath = ({ path, learning, study, navigate, startStudy, onListReady }: { path: LearningPathDefinition; learning: Learning; study: Study; navigate: Navigate; startStudy: StartStudy; onListReady?: () => void }) => {
-  const catalog = useQuestions(path.steps.some(step => step.key.startsWith('q:')));
+  const catalog = useLearningCatalog(path.steps.some(step => step.key.startsWith('q:')));
   useLayoutEffect(() => { if (!catalog.loading) onListReady?.(); }, [catalog.loading, onListReady]);
   const [error, setError] = useState('');
-  const targets = new Map(learningTargets(catalog.questions, articles).map(target => [target.key, target]));
+  const targets = useMemo(() => new Map(catalog.targets.map(target => [target.key, target])), [catalog.targets]);
   const steps = path.steps.map(step => ({ ...step, target: targets.get(step.key) }));
   const queue = steps.flatMap(step => step.target ? [step.target] : []);
   const ready = !catalog.loading && !catalog.error && queue.length === steps.length;

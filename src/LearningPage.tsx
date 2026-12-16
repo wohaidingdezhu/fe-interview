@@ -2,14 +2,15 @@ import { LearningBackupImport } from './LearningBackupImport';
 import { LearningBackupButton } from './LearningBackupButton';
 import { readingInStudy } from './study-session';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { articles, useQuestions } from './content';
+import { articles } from './content';
+import { useLearningCatalog } from './useLearningCatalog';
 import { articleHref } from './library-utils';
 import { NavigationLink as Link, type Navigate } from './NavigationLink';
 import { LearningControls } from './LearningControls';
 import { LearningOverview } from './LearningOverview';
 import { LearningSelectionReview } from './LearningSelectionReview';
 import { LearningSaveRecovery } from './LearningSaveRecovery';
-import { learningFilters, learningOverview, learningShelf, learningTargets, type LearningTarget } from './learning-view';
+import { learningFilters, learningOverview, learningShelf, type LearningTarget } from './learning-view';
 import type { Learning } from './useLearning';
 import type { LearningBatchUndo, LearningStatus } from './learning-utils';
 import { StudyResumeCard } from './StudyResumeCard';
@@ -17,13 +18,14 @@ import type { Study } from './useStudySession';
 import { StudyStartActions } from './StudyStartActions';
 import { LearningPathLinks } from './LearningPathLinks';
 export const LearningPage = ({ learning, navigate, params, startStudy, study, onListReady }: { learning: Learning; navigate: Navigate; params: URLSearchParams; startStudy: (targets: LearningTarget[], params: URLSearchParams, random?: boolean) => void; study?: Study; onListReady?: () => void }) => {
-  const catalog = useQuestions(), [message, setMessage] = useState('');
+  const catalog = useLearningCatalog();
+  const [message, setMessage] = useState('');
   useLayoutEffect(() => { if (!catalog.loading) onListReady?.(); }, [catalog.loading, onListReady]);
   const [undo, setUndo] = useState<LearningBatchUndo | null>(null);
   const [selection, setSelection] = useState<{ scope: string; keys: string[] }>();
   const feedback = useRef<HTMLParagraphElement>(null), searchRef = useRef<HTMLInputElement>(null);
   const actions = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null);
-  const targets = learningTargets(catalog.questions, articles);
+  const { targets } = catalog;
   const result = learningShelf(targets, learning.data, params);
   const scope = params.toString(), pageKeys = JSON.stringify(result.items.map(item => item.key));
   const selecting = selection?.scope === scope;
@@ -80,7 +82,7 @@ export const LearningPage = ({ learning, navigate, params, startStudy, study, on
     <LearningSaveRecovery learning={learning} study={study} onSaved={() => setMessage('')} />
     {study?.session && <StudyResumeCard study={study} learning={learning} navigate={navigate} />}
     {last && !readingInStudy(study?.session, last) && articles.some(a => a.id === last.articleId) && <section className="resume-card"><div><small>上次读到</small><h2>{last.title}</h2></div><Link navigate={navigate} href={articleHref(last.articleId, last.anchor)}>继续自由阅读 →</Link></section>}
-    {catalogReady && <LearningOverview targets={targets} data={learning.data} navigate={navigate} />}
+    {catalogReady && <LearningOverview counts={counts} navigate={navigate} />}
     <div className="learning-tabs" aria-label="学习记录筛选">{learningFilters.map(({ value, label }) => <button key={value} aria-pressed={result.filter === value} onClick={() => update('filter', value)}>{label} <span>{catalogReady ? counts.total[value] : '—'}</span></button>)}</div>
     <section className="filters learning-filters" aria-label="筛选学习记录">
       <label>题号或标题<input ref={searchRef} type="search" aria-label="搜索学习记录" placeholder="例如 Q134、闭包" value={query} onChange={event => update('q', event.target.value, true)} /></label>

@@ -1,8 +1,7 @@
 import { StudySaveRecovery } from './StudySaveRecovery';
 import { useEffect, useRef, useState } from 'react';
-import { articles, useQuestions } from './content';
-import { learningTargets } from './learning-view';
-import { studyHref, studyIndex, studyQueue } from './study-session';
+import { useStudyQueue } from './useLearningCatalog';
+import { studyHref, studyIndex } from './study-session';
 import { NavigationLink as Link, type Navigate } from './NavigationLink';
 import type { Learning } from './useLearning';
 import type { Study } from './useStudySession';
@@ -13,7 +12,7 @@ import { LearningSaveRecovery } from './LearningSaveRecovery';
 
 export const StudySessionBar = ({ study, learning, route, navigate, openDirectory, directoryReady, readingReady = true }: { study: Study; learning: Learning; route: URL; navigate: Navigate; openDirectory: () => void; directoryReady: boolean; readingReady?: boolean }) => {
   const session = study.session;
-  const catalog = useQuestions(session?.keys.some(key => key.startsWith('q:')) ?? false);
+  const { queue, loading, error, retry } = useStudyQueue(session);
   const [summary, setSummary] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null), trigger = useRef<HTMLButtonElement>(null);
   const bar = useRef<HTMLElement>(null);
@@ -25,12 +24,11 @@ export const StudySessionBar = ({ study, learning, route, navigate, openDirector
     const observer = new ResizeObserver(measure); observer.observe(element);
     return () => { observer.disconnect(); document.documentElement.style.removeProperty('--study-session-height'); };
   }, []);
-  const queue = session ? studyQueue(session, learningTargets(catalog.questions, articles)) : [];
   const index = studyIndex(queue, route), current = queue[index];
-  useEffect(() => { if (!catalog.loading && !catalog.error && current) study.move(current.key); }, [catalog.loading, catalog.error, current?.key, study.move]);
+  useEffect(() => { if (!loading && !error && current) study.move(current.key); }, [loading, error, current?.key, study.move]);
   if (!session) return <section ref={bar} className="study-session" aria-label="连续学习"><p>当前没有可用清单，请重新选择学习内容。</p><StudySaveRecovery key="save-recovery" study={study} learning={learning} /><Link navigate={navigate} href="?view=learning">返回我的学习 →</Link></section>;
-  if (catalog.loading) return <section ref={bar} className="study-session" aria-label="连续学习"><p role="status">正在恢复学习清单…</p></section>;
-  if (catalog.error) return <section ref={bar} className="study-session" aria-label="连续学习"><p role="alert">{catalog.error}</p><button onClick={catalog.retry}>重试学习清单</button><LearningBackupButton learning={learning} study={study} /><Link navigate={navigate} href={session.returnSearch}>暂停并返回列表</Link></section>;
+  if (loading) return <section ref={bar} className="study-session" aria-label="连续学习"><p role="status">正在恢复学习清单…</p></section>;
+  if (error) return <section ref={bar} className="study-session" aria-label="连续学习"><p role="alert">{error}</p><button onClick={retry}>重试学习清单</button><LearningBackupButton learning={learning} study={study} /><Link navigate={navigate} href={session.returnSearch}>暂停并返回列表</Link></section>;
   const next = queue[index + 1];
   const markAndContinue = (status: 'read' | 'review') => {
     if (!current || !readingReady) return;

@@ -4,6 +4,7 @@ import type { ArticleMetadata } from './data-utils';
 import { searchHits, type SearchDocument } from './search-utils';
 import type { QuestionEntry } from './library-utils';
 export const articles = library.articles.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, 'zh-CN'));
+const noQuestions: QuestionEntry[] = [];
 const bodies = new Map<string, Promise<string>>();
 let searchRequest: Promise<SearchDocument[]> | undefined;
 let questionRequest: Promise<QuestionEntry[]> | undefined;
@@ -23,7 +24,7 @@ export const useQuestions = (enabled = true) => {
     questionRequest.then(data => { if (active) { setQuestions(data); setLoaded(true); } }, error => { if (active) setError(error.message); });
     return () => { active = false; };
   }, [attempt, enabled]);
-  return { questions: enabled ? questions : [], error: enabled ? error : '', loading: enabled && !loaded && !error, retry: () => setAttempt(n => n + 1) };
+  return { questions: enabled ? questions : noQuestions, error: enabled ? error : '', loading: enabled && !loaded && !error, retry: () => setAttempt(n => n + 1) };
 };
 const readJSON = async (path: string): Promise<unknown> => {
   const response = await fetch(new URL(`${import.meta.env.BASE_URL}${path}`, document.baseURI));

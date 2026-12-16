@@ -1,9 +1,8 @@
-import { learningOverview, type LearningTarget } from './learning-view';
-import type { LearningData } from './learning-utils';
+import type { learningOverview } from './learning-view';
 import { NavigationLink as Link, type Navigate } from './NavigationLink';
 
-export const LearningOverview = ({ targets, data, navigate }: { targets: LearningTarget[]; data: LearningData; navigate: Navigate }) => {
-  const { total, categories } = learningOverview(targets, data);
+export const LearningOverview = ({ counts, navigate }: { counts: ReturnType<typeof learningOverview>; navigate: Navigate }) => {
+  const { total, categories } = counts;
   return <section className="learning-overview" aria-labelledby="learning-progress-title">
     <div className="section-heading"><div><h2 id="learning-progress-title">学习进度</h2><p>按当前题目与独立笔记统计；已读和待复习分别计数。</p></div><span>{total.read} / {total.total} 已读</span></div>
     <progress className="learning-progress" value={total.read} max={total.total || 1} aria-label="整体已读进度" />
