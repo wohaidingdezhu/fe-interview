@@ -4168,16 +4168,16 @@
   "Q447": {
     "status": "published",
     "quality": "complete",
-    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
+    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint", "https://cp-algorithms.com/num_methods/binary_search.html"],
     "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-03"
+    "reviewedAt": "2026-12-17"
   },
   "Q448": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-03"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-17"
   },
   "Q449": {
     "status": "published",
@@ -4261,7 +4261,7 @@
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint", "https://www.algomooc.com/exams"],
     "technologyVersion": "机试题型识别与复盘",
-    "reviewedAt": "2026-12-14"
+    "reviewedAt": "2026-12-17"
   },
   "Q461": {
     "status": "published",
@@ -4360,5 +4360,33 @@
     "sources": ["https://cp-algorithms.com/data_structures/segment_tree.html"],
     "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
     "reviewedAt": "2026-12-16"
+  },
+  "Q475": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.cs.cornell.edu/courses/cs482/2003su/handouts/dp.pdf", "https://cp-algorithms.com/num_methods/binary_search.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-17"
+  },
+  "Q476": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://leetcode.com/problems/maximum-number-of-events-that-can-be-attended-ii/", "https://www.cs.cornell.edu/courses/cs482/2003su/handouts/dp.pdf"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-17"
+  },
+  "Q477": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.cs.cornell.edu/courses/cs482/2003su/handouts/dp.pdf"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-17"
+  },
+  "Q478": {
+    "status": "published",
+    "quality": "complete",
+    "sources": ["https://www.cs.princeton.edu/courses/archive/spring13/cos423/lectures/04GreedyAlgorithmsI.pdf"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-17"
   }
 }

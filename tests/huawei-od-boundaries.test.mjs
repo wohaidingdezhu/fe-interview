@@ -124,3 +124,66 @@ test('树状数组与线段树逐步对照直接模拟，覆盖整段累加、�
   }
   assert.ok(checked > 1000);
 });
+
+test('五种调度目标与枚举一致，包含临界交接、负收益、无解和并列方案', () => {
+  const count = load(448, 'maxNonOverlapping');
+  const schedule = load(475, 'bestSchedule');
+  const capped = load(476, 'cappedReward');
+  const exact = load(477, 'exactSchedule');
+  const assign = load(478, 'assignMachines');
+  const choices = [[0, 1, 2], [1, 2, 2], [0, 2, 4], [2, 4, 0], [1, 4, 5], [2, 3, 2], [3, 4, -1]];
+  // 四个位置分别选一种任务，包含乱序、同一任务重复出现和多种方案收益相同的情况。
+  for (let sample = 0; sample < choices.length ** 4; sample++) {
+    const tasks = Array.from({ length: 4 }, (_, i) => choices[Math.floor(sample / choices.length ** i) % choices.length]);
+    const jobs = tasks.map(([start, end, reward], i) => ({ start, end, reward, id: i + 1 }))
+      .sort((a, b) => a.end - b.end || a.id - b.id);
+    const rewards = Array(5).fill(0);
+    const plans = Array(5).fill(null);
+    let maxCount = 0, best = 0, ids = [];
+    // 位掩码从小到大枚举。后处理的任务对应高位，平局保留较小掩码即优先跳过该任务。
+    for (let mask = 0; mask < 16; mask++) {
+      const selected = jobs.filter((_, i) => mask & (1 << i));
+      if (selected.some((job, i) => i > 0 && job.start < selected[i - 1].end)) continue;
+      maxCount = Math.max(maxCount, selected.length);
+      const value = selected.reduce((sum, job) => sum + job.reward, 0);
+      if (!plans[selected.length] || value > plans[selected.length].reward) {
+        plans[selected.length] = { reward: value, ids: selected.map(job => job.id) };
+      }
+      for (let k = selected.length; k <= 4; k++) rewards[k] = Math.max(rewards[k], value);
+      if (value > best) {
+        best = value;
+        ids = selected.map(job => job.id);
+      }
+    }
+    const message = JSON.stringify(tasks);
+    assert.equal(count(tasks.map(([start, end]) => [start, end])), maxCount, message);
+    const plan = schedule(tasks);
+    assert.equal(plan.reward, best, message);
+    assert.deepEqual([...plan.ids], ids, message);
+    for (let k = 0; k <= 4; k++) {
+      assert.equal(capped(tasks, k), rewards[k], message + ' K=' + k);
+      assert.deepEqual(structuredClone(exact(tasks, k)), plans[k], message + ' K=' + k);
+    }
+
+    // 直接按时刻统计并发数，同时验证每个活跃任务都分到了不同的机器。
+    const { count: machines, machine } = assign(tasks);
+    let peak = 0;
+    for (let t = 0; t < 4; t++) {
+      const active = jobs.filter(job => job.start <= t && t < job.end);
+      peak = Math.max(peak, active.length);
+      const used = active.map(job => machine[job.id - 1]);
+      assert.ok(used.every(id => Number.isInteger(id) && id >= 1 && id <= machines), message);
+      assert.equal(new Set(used).size, used.length, message);
+    }
+    assert.equal(machines, peak, message);
+  }
+});
+
+test('限单后必须重新选任务，收益允许超过 32 位整数范围', () => {
+  const capped = load(476, 'cappedReward');
+  const tasks = [[0, 2, 3], [2, 4, 3], [0, 4, 8], [4, 6, 5], [6, 8, 4], [4, 8, 7], [0, 8, 14]];
+  assert.deepEqual([0, 1, 2, 3].map(k => capped(tasks, k)), [0, 14, 15, 17]);
+  const large = Array.from({ length: 5 }, (_, i) => [i, i + 1, 1_000_000_000]);
+  assert.equal(capped(large, 5), 5_000_000_000);
+  assert.equal(load(475, 'bestSchedule')(large).reward, 5_000_000_000);
+});

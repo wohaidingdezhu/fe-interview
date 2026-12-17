@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { codeFor } from './huawei-od-snippets.mjs';
 
-const call = (number, expression) => JSON.parse(JSON.stringify(runInNewContext(`${codeFor(number)}\n${expression}`)));
+const call = (number, expression) => JSON.parse(JSON.stringify(runInNewContext(`${codeFor(number)}\n${expression}`, { stdin: '' })));
 
 test('机试输入模板处理负数和空输入', () => {
   const run = input => spawnSync(process.execPath, ['-e', codeFor(440)], { input, encoding: 'utf8' });
@@ -116,8 +116,14 @@ test('区间专题在练习区可直接运行默认样例，也可替换为多�
   };
   assert.equal(run(442, ''), '3');
   assert.equal(run(443, ''), '5');
+  assert.equal(run(447, ''), '1');
   assert.equal(run(451, ''), '3');
   for (const [number, sample, input, expected] of [
+    [448, '4', '3\n1 4\n2 3\n3 5', '2'],
+    [475, '17 3 4 5', '3\n4 6 5\n0 4 8\n0 6 13', '13 2 1'],
+    [476, '15', '2 1\r\n0 2 3\r\n2 4 5', '5'],
+    [477, '15 1 2 4 5', '2 2\n0 2 -3\n2 4 5', '2 1 2'],
+    [478, '3 1 1 2 2 2 1 3', '3\n4 6\n0 2\n2 4', '1 1 1 1'],
     [466, '2', '3 -2\n1 2 3', '0'],
     [467, '1', '3 5\n1 1 5', '1'],
     [468, '4 4 5 5', '4 2\r\n-4 -3 -2 -5\r\n', '-3 -2 -2'],
@@ -131,6 +137,13 @@ test('区间专题在练习区可直接运行默认样例，也可替换为多�
     assert.equal(run(number, ''), sample, `Q${number} 默认样例`);
     assert.equal(run(number, input), expected, `Q${number} 多行输入`);
   }
+  assert.equal(run(448, '0'), '0');
+  assert.equal(run(475, '0'), '0');
+  assert.equal(run(476, '0 0'), '0');
+  assert.equal(run(477, '0 0'), '0');
+  assert.equal(run(477, '2 2 0 2 -3 1 4 5'), 'IMPOSSIBLE');
+  assert.equal(run(477, '1 1 0 2 -1'), '-1 1');
+  assert.equal(run(478, '0'), '0');
   assert.equal(run(469, '3 0'), '0 0 0');
   assert.equal(run(470, '0'), '0 -1');
   assert.equal(run(471, '0'), '0 0');
