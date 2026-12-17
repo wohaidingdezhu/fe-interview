@@ -50,6 +50,14 @@ npm run preview
 | 学习路径及两个入口 | `learning-paths.ts`、`LearningPathLinks.tsx` | 只引用公开题号和笔记 ID，暂停和恢复沿用原顺序 |
 | 学习目录和清单恢复 | `useLearningCatalog.ts`、`study-session.ts` | 纯笔记清单无需加载题库，路径增加步骤后旧清单仍按保存的顺序恢复 |
 | 学习进度与分类统计 | `learning-view.ts`、`LearningPage.tsx`、`LearningOverview.tsx` | 总览和筛选按钮共用同一份统计，切换筛选时总进度保持不变 |
+| 代码草稿与语言切换 | `playground-languages.ts`、`usePlaygroundDrafts.ts` | 按题目和语言隔离草稿，保留空字符串，读取失败时保护原内容 |
+| JavaScript 运行与控制台 | `CodePlayground.tsx`、`usePlaygroundRunner.ts`、`playground-utils.ts` | 只接收当前 iframe 的输出，撤销重置后清空模板结果，等待手动运行 |
+
+### 练习代码如何保存
+
+同一浏览器中，JavaScript、Go、Java、Python、C、C++ 各有独立草稿。切换题目或语言后再回来，可继续编辑已保存的代码。练习输入和运行结果只保留在当前练习页面，学习记录备份不包含代码草稿。
+
+如果另一个标签页修改了同一份草稿，编辑器会保留本页代码并提示差异。此时先复制想保留的代码，再刷新查看另一页保存的版本。两边代码一致后，冲突提示会消失。浏览器拒绝读取或保存时，请在离开前复制代码。
 
 ## 业务源码风格
 

@@ -112,3 +112,71 @@ test('其他页面更新草稿后旧页面不会覆盖新内容', async ({ page,
   await expect(page.getByLabel('JavaScript 代码编辑器')).toHaveValue('较新的草稿');
   await other.close();
 });
+
+test('单个语言读取失败不影响其他草稿，空草稿不会被模板替换', async ({ page }) => {
+  await page.addInitScript(() => {
+    const prefix = 'fe-playground:v1:closure:article:';
+    localStorage.setItem(prefix + 'JavaScript', 'console.log(123)');
+    localStorage.setItem(prefix + 'Go', '// 已保存');
+    localStorage.setItem(prefix + 'C', '');
+    const read = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === prefix + 'Go') throw new Error('读取失败');
+      return read.call(this, key);
+    };
+  });
+  await page.goto('/?article=closure');
+  const lab = page.getByRole('region', { name: '代码练习' });
+  const selector = lab.getByLabel('选择编程语言');
+  const editor = lab.getByLabel('JavaScript 代码编辑器');
+  await expect(editor).toHaveValue('console.log(123)');
+  await editor.fill('console.log(456)');
+  await selector.selectOption('Go');
+  await expect(lab.getByRole('status')).toContainText('草稿读取失败');
+  await lab.getByLabel('Go 代码编辑器').fill('// 仅本页');
+  await selector.selectOption('C');
+  await expect(lab.getByLabel('C 代码编辑器')).toHaveValue('');
+  await expect(lab.getByRole('status')).toHaveText('草稿保存在当前浏览器');
+  await selector.selectOption('Go');
+  await expect(lab.getByLabel('Go 代码编辑器')).toHaveValue('// 仅本页');
+  expect(await page.evaluate(() => {
+    const prefix = 'fe-playground:v1:closure:article:';
+    return [localStorage[prefix + 'JavaScript'], localStorage[prefix + 'Go']];
+  })).toEqual(['console.log(456)', '// 已保存']);
+});
+
+test('撤销重置清除模板输出，恢复的代码要等用户主动运行', async ({ page }) => {
+  await page.goto('/?article=closure');
+  const lab = page.getByRole('region', { name: '代码练习' });
+  const editor = lab.getByLabel('JavaScript 代码编辑器');
+  const preview = lab.frameLocator('iframe').locator('body');
+  await editor.fill("console.log('已执行草稿')");
+  await lab.getByRole('button', { name: '重置', exact: true }).click();
+  await expect(preview).toContainText('通过分数');
+  await lab.getByRole('button', { name: '撤销重置' }).click();
+  await expect(editor).toHaveValue("console.log('已执行草稿')");
+  await expect(preview).toHaveText('运行代码后在此查看预览');
+  await expect(lab.locator('.console-empty')).toBeVisible();
+  await editor.press('Control+Enter');
+  await expect(lab.locator('.console-log')).toContainText('已执行草稿');
+});
+
+test('外部草稿更新在编辑前提示，保留当前代码且不影响其他语言', async ({ page, context }) => {
+  await page.goto('/?article=closure');
+  const lab = page.getByRole('region', { name: '代码练习' });
+  const editor = lab.getByLabel('JavaScript 代码编辑器');
+  await editor.fill('console.log(1)');
+  const other = await context.newPage();
+  await other.goto('/?article=closure');
+  const otherEditor = other.getByLabel('JavaScript 代码编辑器');
+  await expect(otherEditor).toHaveValue('console.log(1)');
+  await otherEditor.fill('console.log(2)');
+  await expect(lab.getByRole('status')).toContainText('其他页面已更新此草稿');
+  await expect(editor).toHaveValue('console.log(1)');
+  await lab.getByLabel('选择编程语言').selectOption('Go');
+  await expect(lab.getByRole('status')).toHaveText('草稿保存在当前浏览器');
+  await otherEditor.fill('console.log(1)');
+  await lab.getByLabel('选择编程语言').selectOption('JavaScript');
+  await expect(lab.getByRole('status')).toHaveText('草稿保存在当前浏览器');
+  await expect(editor).toHaveValue('console.log(1)');
+});
