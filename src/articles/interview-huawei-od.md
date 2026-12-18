@@ -8,7 +8,7 @@ tags: ["华为OD", "机试", "JavaScript", "算法"]
 aliases: ["华为 OD", "OD机考", "机试准备", "ACM输入输出"]
 related: ["interview-coding"]
 addedAt: "2026-12-03"
-updatedAt: "2026-12-17"
+updatedAt: "2026-12-19"
 reviewedAt: "2026-12-06"
 order: 125
 status: published
@@ -227,7 +227,17 @@ console.log(rangeSum(1, 3)); // 5，下标从 0 开始，两端都计入
 
 ## Q444｜网格最短路径如何用 BFS 求解？
 
-**原创练习**：矩形网格中 `0` 可通过、`1` 为障碍，只能上下左右移动，求左上到右下最少步数；无路、空网格或起终点被阻挡返回 `-1`。每一步代价均为 1。
+**原创练习**。矩形网格中 `0` 可通过、`1` 为障碍，只能上下左右移动，每步代价为 1。求左上到右下的最少步数。无路、空网格或起终点被阻挡时输出 `-1`。
+
+在 JavaScript 练习区输入行数和列数，再逐行输入用空格分隔的格子。留空时运行以下样例。
+
+```text
+2 3
+0 0 1
+1 0 0
+```
+
+先手算每一层。起点在第 0 层，向右、向下、向右到达终点，输出 `3`。起点与终点重合时一步也不用走。队列按距离从小到大处理格子，所以第一次入队就能确定最少步数。
 
 ```js
 function shortestGridPath(grid) {
@@ -248,9 +258,14 @@ function shortestGridPath(grid) {
   }
   return -1;
 }
+
+const [rows, cols, ...cells] = (stdin.trim() || '2 3 0 0 1 1 0 0').split(/\s+/).map(Number);
+// 每行恰好有 cols 个格子，第 r 行从偏移量 r * cols 开始。
+const grid = Array.from({ length: rows }, (_, r) => cells.slice(r * cols, (r + 1) * cols));
+console.log(shortestGridPath(grid));
 ```
 
-例如 `[[0, 0, 1], [1, 0, 0]]` 返回 `3`；单个可通过格子返回 `0`。按层扩展并在入队时标记，首次到达即最少步数。时间、空间均 O(行数 × 列数)。若边的代价不相同，普通 BFS 不保证最优，需要按权重选择算法。
+**动手改一格**。把第一行中间的 `0` 改为 `1`，起点就被困住，输出 `-1`。只看对角线会误以为可以走到第二行中间。时间和空间均为 O(行数 × 列数)。若每步代价不同，参考 Q457。
 
 ---
 
@@ -448,9 +463,9 @@ console.log(countTargetRanges([0, 0], 0)); // 3，两个单元素区间加上整
 
 ## Q452｜如何统计网格中的连通区域？
 
-**识别信号**：要求区域个数或面积；上下左右相邻且满足条件的格子归为一组。
+**原创练习**。复用 Q444 的网格，这次只统计值为 `1` 的区域数。上下左右相邻的 `1` 属于同一区域，对角线不连通。第一行输入行数和列数，随后逐行输入用空格分隔的 `0` 和 `1`。
 
-**思路**：扫描网格，遇到未访问的目标格就开始一次 DFS/BFS，标记它能到达的所有格子；每启动一次搜索，区域数加一。
+**手算**。留空时用两行 `0 0 1` 和 `1 0 0`，输出 `2`。再把第一行改成 `1 1 1`，四个目标格就连成了一个区域。用栈做 DFS，每次从一个没访问过的 `1` 出发，把整片区域标完。数一共启动了多少次搜索即可。
 
 ```js
 function countRegions(grid) {
@@ -476,6 +491,10 @@ function countRegions(grid) {
   }
   return regions;
 }
+
+const [rows, cols, ...cells] = (stdin.trim() || '2 3 0 0 1 1 0 0').split(/\s+/).map(Number);
+const grid = Array.from({ length: rows }, (_, r) => cells.slice(r * cols, (r + 1) * cols));
+console.log(countRegions(grid));
 ```
 
 矩形网格 `[[1, 0], [0, 1]]` 返回 `2`；对角线不连接。时间和空间均 O(rows × cols)。这里不改原网格；若题目允许原地标记，也要先确认后续是否需要原数据。
@@ -488,7 +507,9 @@ function countRegions(grid) {
 
 **思路**：把所有起点作为第 0 层一次入队，执行多源 BFS。新格子首次入队时就确定到最近起点的最短距离。必须区分障碍、未访问和起点。
 
-**原创练习**：矩形网格中 `2` 为起点、`0` 为待到达格子、`1` 为障碍。返回到达所有 `0` 的最少轮数；若存在不可到达的 `0` 返回 `-1`，没有 `0` 返回 `0`。
+**原创练习**。第一行输入行数和列数，随后逐行输入用空格分隔的格子。`2` 为起点、`0` 为目标、`1` 为障碍。每轮向上下左右扩散一格，输出覆盖全部目标的最少轮数。还有目标无法到达时输出 `-1`，没有目标时输出 `0`。
+
+**先猜结果**。把 Q444 的起点和终点都改成扩散源。默认两行是 `2 0 1` 和 `1 0 2`，两个源各用一轮就能覆盖身边的目标，输出 `1`。把右下角改回 `0` 再运行，最后一格要等到第 3 轮。每个目标的到达时间取决于最近的源，全部完成的时间取决于最晚到达的目标。
 
 ```js
 function spreadMinutes(grid) {
@@ -496,7 +517,8 @@ function spreadMinutes(grid) {
   const queue = [], seen = new Set();
   let remaining = 0, minutes = 0;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    if (grid[r][c] === 2) { queue.push([r, c, 0]); seen.add(`${r},${c}`); }
+    // 所有起点都在第 0 轮入队，先收集完再开始扩散。
+    if (grid[r][c] === 2) queue.push([r, c, 0]);
     if (grid[r][c] === 0) remaining++;
   }
   for (let head = 0; head < queue.length; head++) {
@@ -504,13 +526,20 @@ function spreadMinutes(grid) {
     for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nr = r + dr, nc = c + dc, key = `${nr},${nc}`;
       if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === 0 && !seen.has(key)) {
-        seen.add(key); remaining--; minutes = distance + 1;
+        // 两个源同轮到达时，目标只扣减一次。
+        seen.add(key);
+        remaining--;
+        minutes = distance + 1;
         queue.push([nr, nc, minutes]);
       }
     }
   }
   return remaining ? -1 : minutes;
 }
+
+const [rows, cols, ...cells] = (stdin.trim() || '2 3 2 0 1 1 0 2').split(/\s+/).map(Number);
+const grid = Array.from({ length: rows }, (_, r) => cells.slice(r * cols, (r + 1) * cols));
+console.log(spreadMinutes(grid));
 ```
 
 例如 `[[2, 0, 0]]` 返回 `2`，`[[2, 1, 0]]` 返回 `-1`。时间和空间均 O(rows × cols)。带不同传播代价时不能直接使用普通 BFS。
@@ -547,9 +576,18 @@ function pairs(nums) {
 
 ## Q455｜并查集如何判断节点是否连通？
 
-**识别信号**：边逐条加入，反复询问两个节点是否属于同一连通组；无需输出组内路径。
+**原创练习**。第一行输入节点数 `n` 和无向边数 `m`，随后每行输入一对节点 `a b`，节点编号从 0 到 n − 1。输出最终的连通组数，孤立节点也算一组。允许自环和重复边。
 
-**思路**：每个节点指向父节点，`find` 找代表元并做路径压缩；合并时把一个根连接到另一个根，按大小合并减少树高。
+**默认样例**。先判断 0 和 2 在加入最后一条边之前是否已经连通。
+
+```text
+4 3
+0 1
+1 2
+0 2
+```
+
+每个节点最初自成一组。前两次合并后，0 和 2 已经通过 1 连通，第三条边不会减少组数。节点 3 始终独立，输出 `2`。判断任意两点是否连通时，只需比较 `find(a) === find(b)`。
 
 ```js
 function countGroups(n, edges) {
@@ -564,23 +602,30 @@ function countGroups(n, edges) {
   }
   for (const [a, b] of edges) {
     let ra = find(a), rb = find(b);
-    if (ra === rb) continue;
+    if (ra === rb) continue; // 已经连通，重复边和自环也在这里跳过
+    // 把较小的树接到较大的树下，只有根上的 size 表示整组大小。
     if (size[ra] < size[rb]) [ra, rb] = [rb, ra];
-    parent[rb] = ra; size[ra] += size[rb]; groups--;
+    parent[rb] = ra;
+    size[ra] += size[rb];
+    groups--;
   }
   return groups;
 }
+
+const [n, m, ...data] = (stdin.trim() || '4 3 0 1 1 2 0 2').split(/\s+/).map(Number);
+const edges = Array.from({ length: m }, (_, i) => [data[2 * i], data[2 * i + 1]]);
+console.log(countGroups(n, edges));
 ```
 
-输入 `n = 4`、边 `[[0,1],[1,2],[0,2]]` 返回 `2`；重复边不会重复减少组数。假设节点编号在 `[0, n)`。按大小合并和路径压缩的摊还时间近似 O((n + m) α(n))，空间 O(n)。并查集不能直接给出具体路径，也不擅长处理删边。
+按大小合并并压缩路径，总时间 O((n + m) α(n))，α 为反阿克曼函数，额外空间 O(n)。并查集不能直接给出原图中的具体路径，也不擅长处理删边。
 
 ---
 
 ## Q456｜任务存在依赖时如何排序和发现循环？
 
-**识别信号**：任务必须在依赖完成后执行，需要可行顺序，或者判断依赖是否有环。
+**原创练习**。把 Q455 的边改成有向依赖。第一行输入任务数 `n ≥ 1` 和依赖数 `m`，随后每行的 `a b` 表示 a 必须先于 b 完成，编号从 0 到 n − 1。输出一个合法顺序，编号用空格分隔。存在环时输出 `IMPOSSIBLE`。
 
-**思路**：构建「前置任务 → 后续任务」邻接表及入度；所有入度为 0 的任务入队，移除时递减后续任务入度。最终处理数量不足说明有环。
+**手算队列**。默认有 4 个任务和三条依赖 `0 → 1`、`1 → 2`、`0 → 2`。起初 0 和 3 的入度为零。完成 0 后，1 排在 3 后面，2 还要等 1，最终输出 `0 3 1 2`。把最后一条边反向成 `2 → 0`，只能完成 3，其余任务互相等待。即使队列开始时有任务，也要检查最后完成的数量。
 
 ```js
 function taskOrder(n, dependencies) {
@@ -589,24 +634,43 @@ function taskOrder(n, dependencies) {
   for (const [before, after] of dependencies) {
     const key = `${before},${after}`;
     if (edges.has(key)) continue; // 同一依赖重复出现不应重复计数
-    edges.add(key); next[before].push(after); indegree[after]++;
+    edges.add(key);
+    next[before].push(after);
+    indegree[after]++;
   }
   const queue = [];
   for (let i = 0; i < n; i++) if (indegree[i] === 0) queue.push(i);
   for (let head = 0; head < queue.length; head++) {
-    for (const neighbor of next[queue[head]]) if (--indegree[neighbor] === 0) queue.push(neighbor);
+    for (const neighbor of next[queue[head]]) {
+      // 只有最后一个前置任务完成，后续任务才可以入队。
+      if (--indegree[neighbor] === 0) queue.push(neighbor);
+    }
   }
   return queue.length === n ? queue : null;
 }
+
+const [n, m, ...data] = (stdin.trim() || '4 3 0 1 1 2 0 2').split(/\s+/).map(Number);
+const dependencies = Array.from({ length: m }, (_, i) => [data[2 * i], data[2 * i + 1]]);
+const order = taskOrder(n, dependencies);
+console.log(order === null ? 'IMPOSSIBLE' : order.join(' '));
 ```
 
-`n = 3`、依赖 `[[0,1],[1,2]]` 返回 `[0,1,2]`；`[[0,1],[1,0]]` 返回 `null`。假设编号合法，顺序不唯一时允许返回任一合法顺序。时间与空间 O(n + m)；若要求字典序最小，需明确增加优先队列等选择策略。
+函数用 `null` 表示有环，输出时再转成 `IMPOSSIBLE`。时间与空间均为 O(n + m)。本题允许任一合法顺序。若要求字典序最小，就用最小堆维护可执行任务，每次取编号最小的一个，默认样例的顺序会变为 `0 1 2 3`。
 
 ---
 
 ## Q457｜边的代价不同时如何计算最短距离？
 
-**识别信号**：求带权图从起点到各节点的最低代价，且所有边权非负。
+**原创练习**。第一行输入节点数 `n`、有向边数 `m` 和起点 `start`。随后每行的 `a b w` 表示从 a 到 b 的代价为非负整数 w。按编号从 0 到 n − 1 输出起点到各点的最低代价，空格分隔，不可达的位置输出 `-1`。
+
+**为什么不能照搬 Q444 的入队标记？** 默认从 0 出发，直接去 1 只用一条边，却要花 4。绕道 2 只花 1 + 1。若第一次发现 1 就锁定结果，会错过更便宜的路径。
+
+```text
+4 3 0
+0 1 4
+0 2 1
+2 1 1
+```
 
 **思路**：Dijkstra 每次选出未确定且当前距离最小的节点，用它松弛相邻边。下面用线性扫描实现，便于理解；大图可改为优先队列。
 
@@ -619,14 +683,18 @@ function shortestCosts(n, edges, start) {
     let node = -1;
     for (let i = 0; i < n; i++) if (!done[i] && (node === -1 || dist[i] < dist[node])) node = i;
     if (node === -1 || dist[node] === Infinity) break;
-    done[node] = true;
+    done[node] = true; // 此时才确定最小代价，之前的距离都允许被改小。
     for (const [to, cost] of graph[node]) dist[to] = Math.min(dist[to], dist[node] + cost);
   }
   return dist.map(value => value === Infinity ? -1 : value);
 }
+
+const [n, m, start, ...data] = (stdin.trim() || '4 3 0 0 1 4 0 2 1 2 1 1').split(/\s+/).map(Number);
+const edges = Array.from({ length: m }, (_, i) => data.slice(3 * i, 3 * i + 3));
+console.log(shortestCosts(n, edges, start).join(' '));
 ```
 
-`n = 4`、边 `[[0,1,4],[0,2,1],[2,1,1]]`、起点 0，返回 `[0,2,1,-1]`。假设编号合法、边权非负且结果在安全整数范围内。时间 O(n² + m)，空间 O(n + m)；存在负权边时不能直接使用 Dijkstra。
+样例输出 `0 2 1 -1`。把起点换成 1 后，没有从 1 出发的边，输出 `-1 0 -1 -1`。假设编号合法、所有距离均在安全整数范围内。时间 O(n² + m)，空间 O(n + m)。存在负权边时不能直接使用 Dijkstra。
 
 ---
 
@@ -729,6 +797,8 @@ function canReachOnce(nums, target) {
 | 最大收益还受接单数量限制 | 按可选数量分层的动态规划 | 选中当前任务会占用一个名额，必须读取上一层；Q476 |
 | 强制接满 K 单，允许负收益 | 恰好选 K 单的动态规划 + 回溯 | 空前缀能否接满？用负无穷区分无解和合法亏损；Q477 |
 | 所有任务必须执行，要求机器最少 | 扫描线 + 空闲编号栈 | 同一时刻先释放再分配，用峰值并发证明下界；Q478 |
+
+**图论对照练习**。先把 `2 3 0 0 1 1 0 0` 分别填入 Q444 和 Q452，解释为什么同一张网格分别输出 3 和 2。把两端改成扩散源，再用 Q453 算轮数。接着把 `4 3 0 1 1 2 2 0` 填入 Q455 和 Q456，解释为什么无向图能统计出两组，有向图却排不出顺序。最后做 Q457，比较边数最少和花费最低的区别。六题都可在 JavaScript 练习区留空运行默认样例，或输入空白分隔的整数。
 
 **区间题练习顺序**：先做 Q442，再把输入换成含负数的 Q466。接着将目标从“最长且不超限”改成“最短且达标”，用 Q467 解释为什么要换掉候选起点。做完 Q468 后，比较两道单调队列题中队首出队的理由。接着用 Q469 和 Q470 对照端点规则，独立完成 Q471 和 Q472。进阶时用 Q473 和 Q474 比较单点查询与全局最值。最后用 Q448 和 Q475–Q478 的同一组任务对比最多接单、最大收益、限单收益、恰好接满和全部执行。可从首页的「华为 OD 学习路径」进入分步练习。
 

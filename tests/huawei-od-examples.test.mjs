@@ -107,13 +107,28 @@ test('二分答案和最大连续和处理边界情况', () => {
   assert.equal(call(465, 'maxSubarraySum([2,-1,3])'), 4);
 });
 
+const run = (number, stdin) => {
+  const output = [];
+  runInNewContext(codeFor(number), { stdin, console: { log: value => output.push(String(value)) } });
+  assert.equal(output.length, 1, `Q${number} 应只输出一行`);
+  return output[0];
+};
+
+for (const [number, sample, cases] of [
+  [444, '3', [['1 1\n0', '0'], ['2 2\n0 1\n1 0', '-1'], ['1 2\n0 1', '-1']]],
+  [452, '2', [['2 3\r\n1 0 1\r\n1 1 1', '1'], ['1 1\n0', '0']]],
+  [453, '1', [['1 5\n2 0 0 0 2', '2'], ['1 3\n2 1 0', '-1'], ['1 1\n1', '0']]],
+  [455, '2', [['4 3\n0 1\n1 0\n2 2', '3'], ['5 0', '5']]],
+  [456, '0 3 1 2', [['3 3\n0 1\n0 1\n1 2', '0 1 2'], ['3 2\n0 1\n1 0', 'IMPOSSIBLE'], ['1 1\n0 0', 'IMPOSSIBLE']]],
+  [457, '0 2 1 -1', [['3 2 2\n2 1 0\n0 1 1', '-1 0 0'], ['2 0 1', '-1 0']]],
+]) {
+  test(`Q${number} 图论练习可直接运行默认样例和自定义输入`, () => {
+    assert.equal(run(number, ''), sample);
+    for (const [input, expected] of cases) assert.equal(run(number, input), expected, input);
+  });
+}
+
 test('区间专题在练习区可直接运行默认样例，也可替换为多行输入', () => {
-  const run = (number, stdin) => {
-    const output = [];
-    runInNewContext(codeFor(number), { stdin, console: { log: value => output.push(String(value)) } });
-    assert.equal(output.length, 1, `Q${number} 应只输出一行`);
-    return output[0];
-  };
   assert.equal(run(442, ''), '3');
   assert.equal(run(443, ''), '5');
   assert.equal(run(447, ''), '1');

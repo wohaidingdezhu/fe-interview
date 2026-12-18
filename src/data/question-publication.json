@@ -4147,9 +4147,9 @@
   "Q444": {
     "status": "published",
     "quality": "complete",
-    "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
-    "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-03"
+    "sources": ["https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/BreadthFirstPaths.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-19"
   },
   "Q445": {
     "status": "published",
@@ -4203,16 +4203,16 @@
   "Q452": {
     "status": "published",
     "quality": "complete",
-    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "sources": ["https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/CC.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-19"
   },
   "Q453": {
     "status": "published",
     "quality": "complete",
-    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "sources": ["https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/BreadthFirstPaths.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-19"
   },
   "Q454": {
     "status": "published",
@@ -4224,23 +4224,23 @@
   "Q455": {
     "status": "published",
     "quality": "complete",
-    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "sources": ["https://cp-algorithms.com/data_structures/disjoint_set_union.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-19"
   },
   "Q456": {
     "status": "published",
     "quality": "complete",
-    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "sources": ["https://algs4.cs.princeton.edu/code/javadoc/edu/princeton/cs/algs4/TopologicalX.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-19"
   },
   "Q457": {
     "status": "published",
     "quality": "complete",
-    "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "sources": ["https://cp-algorithms.com/graph/dijkstra.html"],
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-19"
   },
   "Q458": {
     "status": "published",
@@ -4261,7 +4261,7 @@
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint", "https://www.algomooc.com/exams"],
     "technologyVersion": "机试题型识别与复盘",
-    "reviewedAt": "2026-12-17"
+    "reviewedAt": "2026-12-19"
   },
   "Q461": {
     "status": "published",
