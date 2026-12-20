@@ -4127,22 +4127,22 @@
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
-    "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-03"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q442": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
-    "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-14"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q443": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
-    "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-14"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q444": {
     "status": "published",
@@ -4155,22 +4155,22 @@
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/exams","https://www.algomooc.com/paths/huawei-od-sprint","https://nodejs.org/api/fs.html#fsreadfilesyncpath-options"],
-    "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-03"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q446": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-03"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q447": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint", "https://cp-algorithms.com/num_methods/binary_search.html"],
-    "technologyVersion": "Node.js 机试与原创算法练习",
-    "reviewedAt": "2026-12-17"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q448": {
     "status": "published",
@@ -4183,22 +4183,22 @@
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q450": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q451": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-14"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q452": {
     "status": "published",
@@ -4218,8 +4218,8 @@
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q455": {
     "status": "published",
@@ -4246,15 +4246,15 @@
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q459": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-04"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q460": {
     "status": "published",
@@ -4267,36 +4267,36 @@
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-14"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q462": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-14"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q463": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-14"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q464": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-14"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q465": {
     "status": "published",
     "quality": "complete",
     "sources": ["https://www.algomooc.com/paths/huawei-od-sprint"],
-    "technologyVersion": "JavaScript 原创机试题型练习",
-    "reviewedAt": "2026-12-14"
+    "technologyVersion": "JavaScript 浏览器机试练习（stdin）",
+    "reviewedAt": "2026-12-21"
   },
   "Q466": {
     "status": "published",

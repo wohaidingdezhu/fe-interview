@@ -12,12 +12,6 @@ test('机试输入模板处理负数和空输入', () => {
   assert.equal(run('').stdout, '');
 });
 
-test('浏览器输入示例使用练习区输入并输出正确结果', () => {
-  const output = [];
-  runInNewContext(codeFor(440, 1), { stdin: '3\n2 -1 4\n', console: { log: value => output.push(value) } });
-  assert.deepEqual(output, [5]);
-});
-
 test('排序与窗口覆盖同分、空结果和零元素', () => {
   assert.deepEqual(call(441, 'topTasks([{id:3,score:8},{id:1,score:8},{id:2,score:9}],2)'), [2, 1]);
   assert.deepEqual(call(441, 'topTasks([{id:1,score:2}],0)'), []);
@@ -109,30 +103,45 @@ test('二分答案和最大连续和处理边界情况', () => {
 
 const run = (number, stdin) => {
   const output = [];
-  runInNewContext(codeFor(number), { stdin, console: { log: value => output.push(String(value)) } });
+  const code = codeFor(number, number === 440 ? 1 : 0);
+  runInNewContext(code, { stdin, console: { log: value => output.push(String(value)) } });
   assert.equal(output.length, 1, `Q${number} 应只输出一行`);
   return output[0];
 };
 
 for (const [number, sample, cases] of [
+  [440, '5', [['3\n2 -1 4\n', '5'], ['2\n-6 4', '-2'], ['0', '0']]],
+  [441, '[2,1]', [['3 2\n3 -1\n1 -1\n2 -2', '[1,3]'], ['1 0 7 9', '[]']]],
+  [442, '3', [['3 0\n0 0 2', '2'], ['0 5', '0']]],
+  [443, '5', [['4 3\r\n3 -1 4 2\r\n0 0\r\n0 3\r\n1 1', '3 8 -1']]],
   [444, '3', [['1 1\n0', '0'], ['2 2\n0 1\n1 0', '-1'], ['1 2\n0 1', '-1']]],
+  [445, '2', [['2 4\n2 3', '2'], ['2 3\n0 2', '-1'], ['0 0', '0']]],
+  [446, 'go', [['js Go js Go', 'Go'], ['a b b', 'b']]],
+  [447, '1', [['4 6\n1 2 2 5', '4'], ['0 2', '0']]],
+  [449, 'true', [[')(', 'false'], ['abc[]', 'false'], ['\n', 'true']]],
+  [450, '2', [['😀a😀b', '3'], [' ab ', '3'], ['\n', '0']]],
+  [451, '3', [['3 0\n0 0 0', '6'], ['2 -1 1 -1', '1']]],
   [452, '2', [['2 3\r\n1 0 1\r\n1 1 1', '1'], ['1 1\n0', '0']]],
   [453, '1', [['1 5\n2 0 0 0 2', '2'], ['1 3\n2 1 0', '-1'], ['1 1\n1', '0']]],
+  [454, '[[1,2],[1,3],[2,3]]', [['2\n3 -1', '[[3,-1]]'], ['1 8', '[]']]],
   [455, '2', [['4 3\n0 1\n1 0\n2 2', '3'], ['5 0', '5']]],
   [456, '0 3 1 2', [['3 3\n0 1\n0 1\n1 2', '0 1 2'], ['3 2\n0 1\n1 0', 'IMPOSSIBLE'], ['1 1\n0 0', 'IMPOSSIBLE']]],
   [457, '0 2 1 -1', [['3 2 2\n2 1 0\n0 1 1', '-1 0 0'], ['2 0 1', '-1 0']]],
+  [458, '[null,2,4,4]', [['3 2\n-2 -2 0', '[null,-2,-2]'], ['1 2 3', '[null]']]],
+  [459, 'false', [['2 4\n2 2', 'true'], ['0 0', 'true']]],
+  [461, '[1,2]', [['2 6\n3 3', '[0,1]'], ['1 6 3', 'null']]],
+  [462, '[0,1,2]', [['abab\r\nba\r\n', '[0,1,2]'], ['aba\nab', '[0,1]'], ['\nab', '[]']]],
+  [463, '[4,2,4,null,null]', [['3\n-3 -3 -1', '[-1,-1,null]'], ['0', '[]']]],
+  [464, '6', [['4 1\n3 2 2 4', '11'], ['1 9 2', '2']]],
+  [465, '-1', [['3\n2 -1 3', '4'], ['1 -6', '-6']]],
 ]) {
-  test(`Q${number} 图论练习可直接运行默认样例和自定义输入`, () => {
+  test(`Q${number} 练习区可直接运行默认样例和自定义输入`, () => {
     assert.equal(run(number, ''), sample);
     for (const [input, expected] of cases) assert.equal(run(number, input), expected, input);
   });
 }
 
 test('区间专题在练习区可直接运行默认样例，也可替换为多行输入', () => {
-  assert.equal(run(442, ''), '3');
-  assert.equal(run(443, ''), '5');
-  assert.equal(run(447, ''), '1');
-  assert.equal(run(451, ''), '3');
   for (const [number, sample, input, expected] of [
     [448, '4', '3\n1 4\n2 3\n3 5', '2'],
     [475, '17 3 4 5', '3\n4 6 5\n0 4 8\n0 6 13', '13 2 1'],

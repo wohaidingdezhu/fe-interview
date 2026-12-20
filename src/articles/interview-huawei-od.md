@@ -8,7 +8,7 @@ tags: ["华为OD", "机试", "JavaScript", "算法"]
 aliases: ["华为 OD", "OD机考", "机试准备", "ACM输入输出"]
 related: ["interview-coding"]
 addedAt: "2026-12-03"
-updatedAt: "2026-12-19"
+updatedAt: "2026-12-21"
 reviewedAt: "2026-12-06"
 order: 125
 status: published
@@ -49,16 +49,14 @@ if (input) {
 }
 ```
 
-**本站浏览器练习版**：选择 JavaScript，把下面代码粘贴到编辑器，在输入框填入示例，点击运行。这里的 `stdin` 是练习区提供的文本，不是 Node.js 的 `fs`。
+**本站浏览器练习版**。选择 JavaScript，把下面代码粘贴到编辑器。留空时运行默认样例，输出 `5`。再把「练习输入」改成 `2 -6 4`，输出应变为 `-2`。这里的 `stdin` 是练习区提供的文本，提交到机试平台时请使用平台规定的读入方式，并去掉默认样例。
 
 ```js
-const text = stdin.trim();
-if (text) {
-  // 按空白拆分，首个数字是后续数据的数量。
-  const [n, ...numbers] = text.split(/\s+/).map(Number);
-  const sum = numbers.slice(0, n).reduce((total, value) => total + value, 0);
-  console.log(sum);
-}
+const text = stdin.trim() || '3 2 -1 4';
+// 按空白拆分，首个数字是后续数据的数量。
+const [n, ...numbers] = text.split(/\s+/).map(Number);
+const sum = numbers.slice(0, n).reduce((total, value) => total + value, 0);
+console.log(sum);
 ```
 
 **Go 版本**：从标准输入逐个读取数字；此示例假设数据及结果在 `int64` 范围内。
@@ -168,6 +166,8 @@ int main() {
 
 **原创练习**：给若干任务，每项有整数 `id`、`score`。先按分数从大到小，再按编号从小到大，返回前 `k` 个编号。约定编号唯一、`0 ≤ k ≤ n`，不修改输入。
 
+**练习输入**。输入 `n k`，再输入 n 行 `id score`，输出编号数组。留空运行样例后，试试 `3 2 3 -1 1 -1 2 -2`。即使 3 号先出现，同分时 1 号仍排在前面。
+
 ```js
 function topTasks(tasks, k) {
   // 复制数组后排序，避免改变调用方传入的顺序。
@@ -176,6 +176,11 @@ function topTasks(tasks, k) {
     .slice(0, k)
     .map(task => task.id);
 }
+
+const [n, k, ...data] = (stdin.trim() || '3 2 3 8 1 8 2 9').split(/\s+/).map(Number);
+// 每两个数描述一个任务，编号和分数要一起参与排序。
+const tasks = Array.from({ length: n }, (_, i) => ({ id: data[2 * i], score: data[2 * i + 1] }));
+console.log(JSON.stringify(topTasks(tasks, k)));
 ```
 
 例如 `[{id: 3, score: 8}, {id: 1, score: 8}, {id: 2, score: 9}]`，`k = 2` 返回 `[2, 1]`。时间复杂度通常按 O(n log n) 估算，额外空间 O(n)。检查同分、负分、`k = 0` 和 `k = n`。遇到距离排序时，可以比较距离平方，但需根据输入范围确认平方和不会超出安全整数。
@@ -185,6 +190,8 @@ function topTasks(tasks, k) {
 ## Q442｜连续区间问题什么时候用滑动窗口？
 
 **原创练习**：给定非负整数数组和非负目标 `limit`，求元素和不超过 `limit` 的最长连续子数组长度；无合法非空子数组时返回 0。
+
+**练习输入**。输入 `n limit`，再输入 n 个非负整数，输出最长长度。试试 `3 0 0 0 2`。前两个 0 都应保留，答案为 2。
 
 ```js
 function longestWithinLimit(nums, limit) {
@@ -198,7 +205,8 @@ function longestWithinLimit(nums, limit) {
   return best;
 }
 
-console.log(longestWithinLimit([2, 1, 0, 3], 3)); // 3，取前 3 项
+const [n, limit, ...nums] = (stdin.trim() || '4 3 2 1 0 3').split(/\s+/).map(Number);
+console.log(longestWithinLimit(nums.slice(0, n), limit));
 ```
 
 例如 `[2, 1, 0, 3]`、`limit = 3` 返回 `3`。非负数保证扩大窗口不会让和变小，左端右移不会让和增大；左右指针各最多移动 n 次，时间 O(n)、额外空间 O(1)。**追问**：如果允许负数还能直接用吗？不能，例如 `[4, -2]`、限制为 3，整段合法，但算法会过早丢掉 4。Q466 用这个反例演示如何改用前缀最大值和二分查找。
@@ -209,6 +217,16 @@ console.log(longestWithinLimit([2, 1, 0, 3], 3)); // 3，取前 3 项
 
 **原创练习**：对整数数组预处理，回答多次闭区间 `[left, right]` 的和，保证下标有效且结果在安全整数范围内。
 
+**练习输入**。输入 `n q`、n 个整数和 q 对下标 `left right`，下标从 0 开始，至少查询一次。依次输出各区间的和，用空格分隔。试试下面三次查询，先算首项、整段和单个负数，结果应为 `3 8 -1`。
+
+```text
+4 3
+3 -1 4 2
+0 0
+0 3
+1 1
+```
+
 ```js
 function makeRangeSum(nums) {
   // prefix[i] 表示前 i 项之和，前置 0 简化从下标 0 开始的查询。
@@ -217,8 +235,15 @@ function makeRangeSum(nums) {
   return (left, right) => prefix[right + 1] - prefix[left];
 }
 
-const rangeSum = makeRangeSum([3, -1, 4, 2]);
-console.log(rangeSum(1, 3)); // 5，下标从 0 开始，两端都计入
+const [n, q, ...data] = (stdin.trim() || '4 1 3 -1 4 2 1 3').split(/\s+/).map(Number);
+// 只建一次前缀和，后面的每对下标共用它。
+const rangeSum = makeRangeSum(data.slice(0, n));
+const answers = [];
+for (let i = 0; i < q; i++) {
+  const pos = n + 2 * i;
+  answers.push(rangeSum(data[pos], data[pos + 1]));
+}
+console.log(answers.join(' '));
 ```
 
 例如数组 `[3, -1, 4, 2]`，查询 `[1, 3]` 得到 `5`。`prefix[i]` 表示前 `i` 个数之和，左闭右闭区间要用 `prefix[right + 1] - prefix[left]`。预处理时间及空间 O(n)，单次查询 O(1)；如果数组经常修改，静态前缀和要重建，可根据需求考虑树状数组等结构。如果只在全部修改结束后输出一次，先看 Q469 的差分数组。
@@ -273,6 +298,8 @@ console.log(shortestGridPath(grid));
 
 **原创练习**：给若干非负整数面额，每种可无限使用，求凑出非负整数金额 `amount` 所需最少硬币数；无解返回 `-1`。忽略零面额。
 
+**练习输入**。输入 `n amount`，再输入 n 个面额，输出最少硬币数。用 `2 4 2 3` 试一遍，面额 2 可以用两次。再拿同一组输入做 Q459，看看限制每项只能用一次会怎样。
+
 ```js
 function minCoins(coins, amount) {
   // dp[x] 记录凑成金额 x 所需的最少硬币数。
@@ -285,6 +312,9 @@ function minCoins(coins, amount) {
   }
   return Number.isFinite(dp[amount]) ? dp[amount] : -1;
 }
+
+const [n, amount, ...coins] = (stdin.trim() || '3 6 1 3 4').split(/\s+/).map(Number);
+console.log(minCoins(coins.slice(0, n), amount));
 ```
 
 例如面额 `[1, 3, 4]`、金额 `6`，结果是 `2`（3 + 3）；每次先选最大面额会得到 4 + 1 + 1，不能证明最优。状态 `dp[x]` 表示凑成 x 的最少数量，转移枚举最后一枚硬币。时间 O(amount × 面额数)，空间 O(amount)，金额很大时要先考虑资源限制。测试金额 0、无解、重复面额和零面额。
@@ -294,6 +324,8 @@ function minCoins(coins, amount) {
 ## Q446｜怎样用哈希表统计并按规则输出？
 
 **原创练习**：给一个字符串数组，返回出现次数最多的字符串；次数相同时，按 JavaScript 字符串默认顺序选择较小的。输入非空。
+
+**练习输入**。输入一个或多个单词，用空白分隔，输出胜出的单词。试试 `js Go js Go`，两者都是两次，按题目规则输出 `Go`。
 
 ```js
 function mostFrequent(words) {
@@ -309,6 +341,9 @@ function mostFrequent(words) {
   }
   return best;
 }
+
+const words = (stdin.trim() || 'go js go js').split(/\s+/);
+console.log(mostFrequent(words));
 ```
 
 例如 `['go', 'js', 'go', 'js']` 返回 `go`。预期时间 O(n)，空间 O(u)，u 是不同字符串个数；字符串比较成本还与长度有关。注意题目是否要求区分大小写或按其他语言的排序规则。
@@ -318,6 +353,8 @@ function mostFrequent(words) {
 ## Q447｜二分查找怎样找到第一个符合条件的位置？
 
 **原创练习**：在非降序数组中找到第一个大于等于 `target` 的下标；如果不存在，返回数组长度。
+
+**练习输入**。输入 `n target`，再输入 n 个有序整数，输出从 0 开始的下标。先运行默认样例，再输入 `4 6 1 2 2 5`，观察目标超过最大值时的返回值。
 
 ```js
 function lowerBound(nums, target) {
@@ -331,7 +368,8 @@ function lowerBound(nums, target) {
   return left;
 }
 
-console.log(lowerBound([1, 2, 2, 5], 2)); // 1
+const [n, target, ...nums] = (stdin.trim() || '4 2 1 2 2 5').split(/\s+/).map(Number);
+console.log(lowerBound(nums.slice(0, n), target));
 ```
 
 **边界对照**。如果要找第一个严格大于 2 的位置，把判断改为 `nums[mid] > target`，答案就变成 3。Q475 中任务可以首尾相接，结束时间等于开始时间的任务也能选，所以要跳过所有相等的值。
@@ -387,9 +425,11 @@ console.log(maxNonOverlapping(intervals));
 
 **识别信号**：表达式包含成对括号，遇到内层结构时，必须记住外层尚未处理完的信息。
 
-**思路**：从左向右扫描；遇到 `(` 记录当前位置，遇到 `)` 弹出最近未匹配的左括号。栈为空时遇右括号，或结束时栈不为空，都说明不匹配。
+**思路**。把每个左括号压栈，遇到右括号就弹出栈顶。本题只有一种括号，栈里每一项都相同，只需用 `depth` 记录栈的高度。遇到右括号时高度必须大于 0，扫描结束时高度必须回到 0。
 
-**原创练习**：只允许小写字母和圆括号，返回括号是否正确嵌套；空串视为有效。
+**原创练习**。只允许英文字母 `a` 到 `z` 和圆括号，检查括号是否正确嵌套。空串有效，包含其他字符时返回 `false`。
+
+**练习输入**。输入一行文本，输出 `true` 或 `false`。留空运行默认样例，单独按一次回车可测试空串。试试 `)(`，左右括号个数相等，开头的右括号却没有匹配项。
 
 ```js
 function validParens(text) {
@@ -399,10 +439,13 @@ function validParens(text) {
     else if (char === ')') {
       if (depth === 0) return false; // 不能让右括号先于左括号出现
       depth--;
-    }
+    } else if (char < 'a' || char > 'z') return false;
   }
   return depth === 0;
 }
+
+const text = (stdin || 'a(b(c)d)').split(/\r?\n/, 1)[0];
+console.log(validParens(text));
 ```
 
 例如 `a(b(c)d)` 为 `true`，`)(` 为 `false`。本题只有一种括号，用计数器即可；多种括号或需要记录每层内容时才需要栈。时间 O(n)，额外空间 O(1)。
@@ -415,19 +458,26 @@ function validParens(text) {
 
 **思路**：用滑动窗口保存当前无重复片段，哈希表记录字符最近出现位置；重复字符仍在窗口中时，把左边界跳到其后，再更新答案。
 
+**练习输入**。输入一行文本，输出最长长度。留空运行默认样例，单独按一次回车可测试空串。试试 `😀a😀b`，最后三个码点互不重复，答案为 3。
+
 ```js
 function longestUnique(text) {
-  const chars = Array.from(text); // 按 Unicode 码点遍历，不按 UTF-16 单元拆分
   const last = new Map();
-  let left = 0, best = 0;
-  for (let right = 0; right < chars.length; right++) {
-    const char = chars[right];
+  let left = 0, right = 0, best = 0;
+  // 逐个读取 Unicode 码点，左右边界都按码点计数。
+  for (const char of text) {
+    // 读到 abba 末尾的 a 时，上一个 a 已在窗口外，左边界不能从 2 退回 1。
     if (last.has(char)) left = Math.max(left, last.get(char) + 1);
     last.set(char, right);
     best = Math.max(best, right - left + 1);
+    right++;
   }
   return best;
 }
+
+// 首尾空格也参与判重，只去掉行分隔符。
+const text = (stdin || 'abba').split(/\r?\n/, 1)[0];
+console.log(longestUnique(text));
 ```
 
 例如 `abba` 返回 `2`，`😀a😀` 返回 `2`。`Math.max` 防止左边界倒退；这里按码点计数，复合表情不一定等于用户感知的一个字符。时间 O(n)，空间 O(u)，u 为不同码点数。
@@ -439,6 +489,8 @@ function longestUnique(text) {
 **识别信号**：要求连续区间数量，元素允许负数，普通非负滑窗的单调性不成立。
 
 **思路**：若当前前缀和为 `sum`，之前前缀和为 `sum - target` 的每个位置都对应一个答案。用哈希表统计此前各前缀出现次数；先查询再登记当前前缀。
+
+**练习输入**。输入 `n target`，再输入 n 个整数，输出区间数量。把默认的两个 0 改成三个，输入 `3 0 0 0 0`，会得到 3 个长度为 1、2 个长度为 2 和 1 个长度为 3 的区间，共 6 个。
 
 ```js
 function countTargetRanges(nums, target) {
@@ -452,7 +504,8 @@ function countTargetRanges(nums, target) {
   return answer;
 }
 
-console.log(countTargetRanges([0, 0], 0)); // 3，两个单元素区间加上整个数组
+const [n, target, ...nums] = (stdin.trim() || '2 0 0 0').split(/\s+/).map(Number);
+console.log(countTargetRanges(nums.slice(0, n), target));
 ```
 
 例如 `[1, -1, 1]`、目标 `1` 返回 `3`；`[0, 0]`、目标 `0` 返回 `3`。预期时间 O(n)、空间 O(n)。假设中间和及计数在 JavaScript 安全整数范围内；不要先登记当前前缀，否则目标为 0 时会多算空区间。
@@ -554,6 +607,8 @@ console.log(spreadMinutes(grid));
 
 **原创练习**：给不同的整数，返回所有长度为 2 的组合，组合内部保留原始顺序；输入少于两个数返回空数组。
 
+**练习输入**。输入 `n` 和 n 个互不相同的整数，按枚举顺序输出二维数组。试试 `2 3 -1`，只会得到 `[[3,-1]]`。输出规模随 n 的平方增长，练习时先用小数组。
+
 ```js
 function pairs(nums) {
   const result = [], path = [];
@@ -568,6 +623,9 @@ function pairs(nums) {
   visit(0);
   return result;
 }
+
+const [n, ...nums] = (stdin.trim() || '3 1 2 3').split(/\s+/).map(Number);
+console.log(JSON.stringify(pairs(nums.slice(0, n))));
 ```
 
 `[1, 2, 3]` 得到 `[[1, 2], [1, 3], [2, 3]]`。本题时间及结果空间 O(n²)，递归深度 O(1)（最多两层）；更一般的组合枚举可能指数增长，需根据数据规模判断。
@@ -704,6 +762,8 @@ console.log(shortestCosts(n, edges, start).join(' '));
 
 **思路**：维护最多 K 个元素的小顶堆。堆顶是已保留元素中的最小值；新值大于堆顶才替换并下沉。元素不足 K 个时尚无第 K 大值。
 
+**练习输入**。输入 `n k`，再按到达顺序输入 n 个整数，输出每一步的第 k 大值组成的数组。重复值分别占名次，元素不够时记为 `null`。试试 `3 2 -2 -2 0`，输出 `[null,-2,-2]`。
+
 ```js
 function kthLargestStream(values, k) {
   const heap = [], answers = [];
@@ -731,6 +791,9 @@ function kthLargestStream(values, k) {
   }
   return answers;
 }
+
+const [n, k, ...values] = (stdin.trim() || '4 2 4 2 5 3').split(/\s+/).map(Number);
+console.log(JSON.stringify(kthLargestStream(values.slice(0, n), k)));
 ```
 
 `values = [4, 2, 5, 3]`、`k = 2` 返回 `[null, 2, 4, 4]`。约定 `k` 是正整数。每次插入最多 O(log k)，堆空间 O(k)，返回的答案另需 O(n) 空间。离线且数据较少时，直接排序可能更容易实现。
@@ -743,6 +806,8 @@ function kthLargestStream(values, k) {
 
 **思路**：`dp[sum]` 表示此前物品是否能凑出该和；遍历一个物品时，金额从大到小更新，避免同一轮重复使用它。
 
+**练习输入**。输入 `n target` 和 n 个非负整数，输出 `true` 或 `false`。默认输入 `2 4 2 3` 只有一个 2，无法凑到 4。换成 `2 4 2 2` 就能凑到，因为两个 2 来自不同位置。对照 Q445 解释两题的区别。
+
 ```js
 function canReachOnce(nums, target) {
   const dp = Array(target + 1).fill(false);
@@ -754,6 +819,9 @@ function canReachOnce(nums, target) {
   }
   return dp[target];
 }
+
+const [n, target, ...nums] = (stdin.trim() || '2 4 2 3').split(/\s+/).map(Number);
+console.log(canReachOnce(nums.slice(0, n), target));
 ```
 
 例如 `[2, 3]`、目标 `4` 返回 `false`；若错误地正序更新，就会把 2 使用两次。假设数组和目标都是非负整数。时间 O(n × target)，空间 O(target)；目标很大时应考虑资源限制。
@@ -816,6 +884,8 @@ Q466–Q478 都是本站编写的专项练习。选择 JavaScript，复制整段
 
 **思路**：左右指针分别指向最小和最大候选数；和偏小则左指针右移，和偏大则右指针左移。这样每次排除一批不可能的组合。
 
+**练习输入**。输入 `n target` 和 n 个非降序整数，输出下标数组，无解输出 `null`。比较 `2 6 3 3` 和 `1 6 3`，两个相同的值可以配对，同一位置不能用两次。
+
 ```js
 function findSortedPair(nums, target) {
   let left = 0, right = nums.length - 1;
@@ -827,6 +897,9 @@ function findSortedPair(nums, target) {
   }
   return null;
 }
+
+const [n, target, ...nums] = (stdin.trim() || '4 5 -4 1 4 7').split(/\s+/).map(Number);
+console.log(JSON.stringify(findSortedPair(nums.slice(0, n), target)));
 ```
 
 例如 `[-4, 1, 4, 7]`、目标 `5` 返回 `[1, 2]`，下标从 0 开始；无解返回 `null`。有多个答案时返回任意一个。时间 O(n)，额外空间 O(1)。前提是输入已经排序；如先排序，还需保留原始下标，并计入排序开销。
@@ -838,6 +911,8 @@ function findSortedPair(nums, target) {
 **识别信号**：窗口长度固定，关心窗口内字符频率，而不是字符顺序。
 
 **原创练习**：字符串只含小写英文字母；返回所有与 `pattern` 字符频率相同的子串起始下标。`pattern` 非空。
+
+**练习输入**。第一行输入文本，第二行输入模式串，输出从 0 开始的下标数组。试试第一行 `aba`、第二行 `ab`，两个重叠窗口 `ab` 和 `ba` 都匹配，输出 `[0,1]`。
 
 ```js
 function findAnagramWindows(text, pattern) {
@@ -854,6 +929,10 @@ function findAnagramWindows(text, pattern) {
   }
   return result;
 }
+
+// 保留空的第一行，避免把模式串误当成文本。
+const [text, pattern] = (stdin || 'abab\nab').split(/\r?\n/);
+console.log(JSON.stringify(findAnagramWindows(text, pattern)));
 ```
 
 例如 `text = 'abab'`、`pattern = 'ab'` 返回 `[0, 1, 2]`；模式比文本长时返回空数组。时间 O(n × 26 + m)，额外空间 O(26)，结果数组另需 O(n)。如果字符集不固定，需改用映射，并明确 Unicode 的计数单位。
@@ -866,6 +945,8 @@ function findAnagramWindows(text, pattern) {
 
 **思路**：用栈保存还没找到答案的下标，保持对应数值非递增；遇到更大的数，就为栈顶及其后符合条件的下标填写答案。
 
+**练习输入**。输入 `n` 和 n 个整数，输出对应的数值数组。右侧没有更大值时填 `null`。试试 `3 -3 -3 -1`，两个 -3 都要等到 -1 才能出栈。
+
 ```js
 function nextGreater(nums) {
   const answer = Array(nums.length).fill(null), stack = [];
@@ -877,6 +958,9 @@ function nextGreater(nums) {
   }
   return answer;
 }
+
+const [n, ...nums] = (stdin.trim() || '5 2 1 2 4 3').split(/\s+/).map(Number);
+console.log(JSON.stringify(nextGreater(nums.slice(0, n))));
 ```
 
 `[2, 1, 2, 4, 3]` 返回 `[4, 2, 4, null, null]`。相等不算更大，因此用严格大于。每个下标最多入栈和出栈一次，时间 O(n)、空间 O(n)。若题目问距离而非数值，记录下标差即可。
@@ -888,6 +972,8 @@ function nextGreater(nums) {
 **识别信号**：容量越大越容易满足要求，需要求最小可行值；能编写一个判断指定容量是否可行的函数。
 
 **原创练习**：正整数数组表示按固定顺序装运的货物重量，每天装连续的一段；给定正整数 `days`，求规定天数内装完的最小单日容量。非空数组和总重量均在安全整数范围内。
+
+**练习输入**。输入 `n days`，再按装运顺序输入 n 个重量，输出最小单日容量。把默认的两天缩成一天，输入 `4 1 3 2 2 4`，此时容量必须达到总重量 11。
 
 ```js
 function minimumCapacity(weights, days) {
@@ -908,6 +994,9 @@ function minimumCapacity(weights, days) {
   }
   return left;
 }
+
+const [n, days, ...weights] = (stdin.trim() || '4 2 3 2 2 4').split(/\s+/).map(Number);
+console.log(minimumCapacity(weights.slice(0, n), days));
 ```
 
 `[3, 2, 2, 4]`、`days = 2` 返回 `6`。容量至少是最重货物，至多是总重量；时间 O(n log S)，S 为总重量，额外空间 O(1)。用循环求最大值，避免大数组展开时的参数数量限制。
@@ -920,6 +1009,8 @@ function minimumCapacity(weights, days) {
 
 **思路**：`ending` 表示以当前位置结尾的最大连续和：要么从当前元素重新开始，要么接上前一段。每步同时更新全局最大值。
 
+**练习输入**。输入正整数 `n` 和 n 个整数，输出最大连续和。先运行默认的全负样例，再试 `3 2 -1 3`，中间虽然有负数，保留整段仍可得到 4。
+
 ```js
 function maxSubarraySum(nums) {
   let ending = nums[0], best = nums[0];
@@ -929,6 +1020,9 @@ function maxSubarraySum(nums) {
   }
   return best;
 }
+
+const [n, ...nums] = (stdin.trim() || '3 -3 -1 -4').split(/\s+/).map(Number);
+console.log(maxSubarraySum(nums.slice(0, n)));
 ```
 
 `[-3, -1, -4]` 返回 `-1`；`[2, -1, 3]` 返回 `4`。约定输入非空且计算结果在安全整数范围内。时间 O(n)、空间 O(1)；如果需要输出起止位置，还需在状态变化时记录下标。
