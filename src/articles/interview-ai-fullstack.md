@@ -324,25 +324,64 @@ Agent 在目标与环境反馈下使用模型选择动作、调用工具并更�
 
 ---
 
-## Q385｜Agent Loop 是什么什么
+## Q385｜Agent Loop 是什么？怎样判断任务已经完成？
 
-适用：LLM/RAG/LoRA 通用原理；MCP 固定 2025-06-18；Dify Cloud 官方文档核对 2026-10-09。
+**面试简答**。Agent Loop 是宿主程序反复读取状态、请求模型选择下一步、校验并执行动作、记录工具结果的过程。下一轮决策可以利用上一轮的结果。模型可以提议结束，应用还要根据任务目标和执行记录判断完成度。达到步数或时间上限时也要停止，并报告尚未完成的部分。
 
-Agent loop 是“读取状态 → 模型决定下一步 → 校验并执行工具 → 记录观察 → 再决定”的控制循环。最终答案可以结束循环，但程序还需限制轮数、token、总时长与重复动作。
+### 用两篇笔记区分停止与完成
 
-```text
-while 未完成 且 未超预算:
-    decision = model(context)
-    if decision 是最终回答: 返回回答
-    校验 decision 的工具、参数与授权
-    result = 在超时限制内执行工具
-    context += 关联调用 ID 的结果
-超预算时返回当前进度与停止原因
+用户要求“检查闭包和 HTTP 缓存两篇笔记，分别报告坏链数”。这里唯一允许的工具是只读检查。约定它完成检查后返回非负整数。两篇都有有效结果就能交付报告，即使找到了坏链也算检查完成。如果用户要求的是“修复全部坏链”，验收还要看修复后的复查结果。
+
+把下面整段代码放到浏览器控制台或 Node.js 运行。`decide` 模拟模型选择文章或请求结束，`check` 模拟工具。数字都是练习数据，代码不发网络请求。这个固定任务实际用普通循环就能解决，引入决策函数是为了复现模型可能做出的不同选择。
+
+```js
+function runReview(decide, check, maxSteps = 3) {
+  if (!Number.isSafeInteger(maxSteps) || maxSteps < 0) throw new RangeError('invalid maxSteps');
+  const targets = ['closure', 'http-cache'];
+  const checked = new Map();
+  // 每轮只给决策方一份快照，进度由宿主根据工具返回值更新。
+  const snapshot = () => ({
+    results: [...checked],
+    remaining: targets.filter(id => !checked.has(id)),
+  });
+  const stop = status => ({ status, ...snapshot() });
+
+  for (let step = 0; step < maxSteps; step++) {
+    const id = decide(snapshot());
+    if (id === 'finish') return stop('incomplete');
+    if (!targets.includes(id)) return stop('denied');
+    if (checked.has(id)) return stop('no_progress');
+
+    const broken = check(id);
+    // 0 表示检查完且没有坏链，缺失结果不能按 0 处理。
+    if (!Number.isSafeInteger(broken) || broken < 0) return stop('invalid_result');
+    checked.set(id, broken);
+    // 最后一步也可能刚好完成，不必多花一轮等模型说“结束”。
+    if (checked.size === targets.length) return stop('completed');
+  }
+  return stop('step_limit');
+}
+
+const check = id => id === 'closure' ? 2 : 0;
+const next = ({ remaining }) => remaining[0];
+console.log(runReview(next, check).status);
+console.log(runReview(() => 'finish', check).status);
+console.log(runReview(() => 'closure', check).status);
+console.log(runReview(next, check, 1).status);
 ```
 
-外部副作用要幂等或记录已执行状态，不能因网络重试重复下单。观察内容必须与指令边界分开，不能让工具文本擅自改变授权。
+| 决策过程 | 输出 | 可以向用户报告什么 |
+| --- | --- | --- |
+| 每次选第一篇未检查的笔记 | `completed` | 两篇分别有 2 条和 0 条坏链 |
+| 第一步就要求结束 | `incomplete` | 两篇都没有结果 |
+| 连续两次选闭包 | `no_progress` | 已检查闭包，第二次请求被拦下，缓存篇待查 |
+| 只有一步预算 | `step_limit` | 已检查闭包，缓存篇待查，停止原因是预算耗尽 |
 
-参考：[资料 1](https://www.anthropic.com/engineering/building-effective-agents)。
+**动手改一处**。把最后一行的预算从 1 改为 2，去掉 `.status`，检查返回对象中的 `results` 和 `remaining`。再让工具对第二篇返回 `null`，这次应保留第一篇的结果，第二篇仍待查。若误用 `if (!broken)`，合法的 0 也会被当作失败。
+
+**追问：所有重复调用都应该拦截吗？** 这里检查的是固定快照，每篇只需要一个结果。轮询会变化的任务时，同一查询可能得到新状态，应设轮询间隔、总时限和停止条件。真实异步工具还需要处理异常、超时和取消，按调用 ID 匹配结果。写入超时要核对外部状态再决定能否重试，详见 [AI Agent 的执行边界](?article=ai-agent-basics)。
+
+参考 [Anthropic 的 Agent 循环与停止条件](https://www.anthropic.com/research/building-effective-agents) 和 [Agent 评估中的最终状态](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)。
 
 ---
 

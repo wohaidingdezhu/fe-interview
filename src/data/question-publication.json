@@ -3684,10 +3684,11 @@
     "status": "published",
     "quality": "complete",
     "sources": [
-      "https://www.anthropic.com/engineering/building-effective-agents"
+      "https://www.anthropic.com/research/building-effective-agents",
+      "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
     ],
-    "technologyVersion": "LLM/RAG/LoRA 通用原理；MCP 固定 2025-06-18；Dify Cloud 官方文档核对 2026-10-09",
-    "reviewedAt": "2026-10-09"
+    "technologyVersion": "Agent Loop 通用原理，浏览器与 Node.js 可运行的同步模拟示例",
+    "reviewedAt": "2026-12-22"
   },
   "Q386": {
     "status": "published",
