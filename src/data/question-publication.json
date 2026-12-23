@@ -3598,10 +3598,11 @@
     "quality": "complete",
     "sources": [
       "https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream",
-      "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams"
+      "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams",
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/throwIfAborted"
     ],
     "technologyVersion": "浏览器 Fetch 与 Web Streams；示例使用自定义 SSE 完成事件",
-    "reviewedAt": "2026-11-12"
+    "reviewedAt": "2026-12-23"
   },
   "Q377": {
     "status": "published",

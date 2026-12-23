@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { consumeSSE } from '../examples/interview-streams.mjs';
+import { markdownNodes } from '../scripts/markdown.mjs';
+import { inspectQuestions } from '../scripts/publication.mjs';
+
+const content = await readFile(new URL('../src/articles/interview-ai-fullstack.md', import.meta.url), 'utf8');
+const question = inspectQuestions({ content }).find(item => item.number === 376);
+const [parser, client] = markdownNodes(question.body, ['code']).filter(block => block.lang === 'js');
+const startWith = fetcher => new Function('consumeSSE', 'fetch', `${client.value}\nreturn start;`)(consumeSSE, fetcher);
 const encoder = new TextEncoder();
 function streamOf(chunks, cancel = () => {}) {
   return new ReadableStream({ start(controller) { for (const chunk of chunks) controller.enqueue(chunk); controller.close(); }, cancel });
@@ -40,29 +47,59 @@ test('SSE 网络中断保留错误且释放锁', async () => {
   await assert.rejects(consumeSSE(stream, () => {}), /disconnected/);
   assert.equal(stream.locked, false);
 });
-test('流式题解与实际运行代码一致', async () => {
-  const text = await readFile(new URL('../src/articles/interview-ai-fullstack.md', import.meta.url), 'utf8');
-  assert.ok(text.includes(consumeSSE.toString()));
+test('流式题解与实际运行代码一致', () => {
+  assert.equal(parser.value, consumeSSE.toString());
 });
 
 test('Q376 只将带完整结束事件的 SSE 响应标为成功', async () => {
-  const text = await readFile(new URL('../src/articles/interview-ai-fullstack.md', import.meta.url), 'utf8');
-  const question = text.split('## Q376｜')[1].split('## Q377｜')[0];
-  const client = [...question.matchAll(/```js\n([\s\S]*?)```/g)][1][1];
   const delta = 'data: {"delta":"部分回答"}\n\n';
   for (const { body, type = 'text/event-stream', error } of [
     { body: delta + 'data: [DONE]\n\n', type: 'text/event-stream; charset=utf-8' },
+    { body: 'event: delta\n' + delta + 'event: message\ndata: [DONE]\n\n' },
     { body: delta, error: /ended before/ },
     { body: delta + 'data: [DONE]\n', error: /ended before/ },
     { body: delta + 'data: [DONE]\n\n' + delta, error: /after \[DONE\]/ },
     { body: delta, type: 'text/html', error: /Expected SSE/ },
   ]) {
     const response = new Response(body, { headers: { 'Content-Type': type } });
-    const start = new Function('consumeSSE', 'fetch', `${client}\nreturn start;`)(consumeSSE, async () => response);
+    const start = startWith(async () => response);
     const received = [];
     const reading = start('问题', value => received.push(value));
     if (error) await assert.rejects(reading, error);
     else await reading;
     assert.deepEqual(received, type === 'text/html' ? [] : ['部分回答']);
   }
+});
+
+test('Q376 错误事件不能追加文字或冒充完成标记', async () => {
+  for (const event of ['event: error\ndata: [DONE]', 'event: error\ndata: {"delta":"错误"}', 'event: delta\ndata: [DONE]']) {
+    const response = new Response('data: {"delta":"已收到"}\n\n' + event + '\n\n', {
+      headers: { 'Content-Type': 'text/event-stream' },
+    });
+    const received = [];
+    const start = startWith(async () => response);
+    await assert.rejects(start('问题', value => received.push(value)), /Unexpected SSE event/);
+    assert.deepEqual(received, ['已收到']);
+    assert.equal(response.body.locked, false);
+  }
+});
+
+test('Q376 同一字节块中途取消后丢弃剩余事件，保留取消原因并释放读取锁', async () => {
+  const controller = new AbortController();
+  const reason = new Error('停止生成');
+  // 模拟已经读入内存的完整响应，底层传输不再产生新的错误。
+  const response = new Response('data: {"delta":"A"}\n\ndata: {"delta":"B"}\n\ndata: [DONE]\n\n', {
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+  const start = startWith(async (_, options) => {
+    assert.equal(options.signal, controller.signal);
+    return response;
+  });
+  const received = [];
+  await assert.rejects(start('问题', value => {
+    received.push(value);
+    controller.abort(reason);
+  }, { signal: controller.signal }), error => error === reason);
+  assert.deepEqual(received, ['A']);
+  assert.equal(response.body.locked, false);
 });

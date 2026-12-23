@@ -190,24 +190,32 @@ async function start(prompt, onDelta, { signal } = {}) {
   }
 
   let completed = false;
-  await consumeSSE(response.body, ({ data }) => {
+  await consumeSSE(response.body, ({ event, data }) => {
+    // 一次 read 可能已读出多条消息，取消网络请求后仍要检查缓冲区里的事件。
+    signal?.throwIfAborted();
     if (completed) throw new Error("Unexpected SSE event after [DONE]");
-    if (data === "[DONE]") {
+    if (event === "message" && data === "[DONE]") {
       completed = true;
       return;
+    }
+    if ((event !== "message" && event !== "delta") || data === "[DONE]") {
+      throw new Error("Unexpected SSE event");
     }
     const payload = JSON.parse(data);
     if (typeof payload?.delta !== "string") throw new TypeError("invalid delta");
     onDelta(payload.delta);
   });
+  signal?.throwIfAborted();
   if (!completed) throw new Error("Stream ended before [DONE]");
 }
 // UI 为每次 start 调用创建 AbortController，传入 signal，停止或卸载时取消该次请求。
 ```
 
-消费器处理跨块 UTF-8、CR/LF、多行 `data` 和大小上限。界面可批量提交同步回调收到的增量，减少每个 Token 引发的渲染。正常结束、输出中断和用户主动停止应有各自的状态。展示模型生成的 Markdown 时仍需防止注入。[Q418 流式响应的结束判断](?article=interview-network#q418)
+**怎么判断完成？** 本例约定 `message`（默认类型）和 `delta` 可以携带文本增量，只有 `message` 可以携带结束标记。即使 `event: error` 的数据恰好是 `[DONE]`，也要按异常处理。这些约定由应用定义。界面应区分正常完成、异常中断和用户主动停止。[Q418 流式响应的结束判断](?article=interview-network#q418)
 
-参考：[资料 1](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream) · [资料 2](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams)。
+**每个增量都要更新 React 状态吗？** 假设同一帧收到了 20 个增量，可以先追加到缓冲区，只安排一次 `requestAnimationFrame` 合并提交。正常结束时立即提交剩余文字。用户停止或切换对话时，取消请求和待执行的帧回调，清空该请求的缓冲区。回调提交前再核对请求 ID，避免旧答案写进新对话。展示模型生成的 Markdown 时仍需防止注入。
+
+参考：[资料 1](https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream) · [资料 2](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams) · [取消检查](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/throwIfAborted)。
 
 ---
 
