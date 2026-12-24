@@ -3,8 +3,9 @@ import { inspectQuestions, questionPublicationFor } from './publication.mjs';
 function assetPath(prefix, value) { return `${prefix}-${createHash('sha256').update(value).digest('hex').slice(0, 16)}.json`; }
 export function contentAssets(library) {
   const assets = [];
-  const articles = library.articles.map(({ content, ...metadata }) => {
-    const questions = inspectQuestions({ content });
+  // 目录、搜索正文和题目索引共享本次解析，避免对同一篇 Markdown 重建三次语法树。
+  const inspected = library.articles.map(article => ({ article, questions: inspectQuestions(article) }));
+  const articles = inspected.map(({ article: { content, ...metadata }, questions }) => {
     const publishedQuestionCount = library.questionPublication === undefined
       ? (metadata.status === 'published' ? questions.length : 0)
       : questions.filter((question) => questionPublicationFor(library, question.number).status === 'published').length;
@@ -23,9 +24,8 @@ export function contentAssets(library) {
   const plainText = content => content
       .replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/```[^\n]*\n|```/g, '').replace(/^#{1,6}\s*/gm, '').replace(/\s+/g, ' ').trim();
-  const documents = library.articles.flatMap(article => {
+  const documents = inspected.flatMap(({ article, questions }) => {
     const prefix = `${article.title} ${article.category} ${article.tags.join(' ')} ${(article.aliases ?? []).join(' ')} ${article.description}`;
-    const questions = inspectQuestions(article);
     return questions.length ? questions.map(question => ({ id: article.id,
       title: question.title, questionNumber: question.number, questionTitle: `Q${question.number}｜${question.title}`,
       anchor: `q${question.number}`, text: plainText(`${prefix}\n${question.raw}`),
@@ -33,7 +33,7 @@ export function contentAssets(library) {
   });
   const source = JSON.stringify(documents), searchPath = assetPath('search/index', source);
   assets.push({ fileName: searchPath, source });
-  const questions = library.articles.flatMap(article => inspectQuestions(article).map(question => ({
+  const questions = inspected.flatMap(({ article, questions: entries }) => entries.map(question => ({
     number: question.number, title: question.title, articleId: article.id, category: article.category, tags: article.tags,
     status: library.questionPublication === undefined ? article.status : questionPublicationFor(library, question.number).status,
   })));
