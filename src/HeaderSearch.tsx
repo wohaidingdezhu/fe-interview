@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { articles, searchArticles, useQuestions, useSearchIndex } from './content';
 import { articleHref, exactQuestionNumber } from './library-utils';
 import { NavigationLink as Link, type Navigate } from './NavigationLink';
@@ -19,9 +19,10 @@ export const HeaderSearch = memo(({ route, navigate }: { route: URL; navigate: N
     title: `Q${matchingQuestion.number}｜${matchingQuestion.title}`,
     href: articleHref(matchingTopic.id, `q${matchingQuestion.number}`), snippet: matchingTopic.title,
   }] : [];
-  const searchResults = searchedNumber === undefined && query.trim()
-    ? searchArticles(query, fullTextSearch.documents)
-    : exactResult;
+  const results = useMemo(() => searchedNumber === undefined && query.trim() && fullTextSearch.documents
+    ? searchArticles(query, fullTextSearch.documents, 6)
+    : undefined, [searchedNumber, query, fullTextSearch.documents]);
+  const searchResults = results?.items ?? exactResult;
 
   useLayoutEffect(() => { setQuery(''); setSearchOpen(false); }, [route]);
   useEffect(() => {
@@ -54,8 +55,8 @@ export const HeaderSearch = memo(({ route, navigate }: { route: URL; navigate: N
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>('a, button') : null;
       // Safari 点击链接或按钮不一定转移焦点，避免输入框先失焦并卸载结果。
       if (event.button === 0 && target) { event.preventDefault(); target.focus({ preventScroll: true }); }
-    }}><div className="result-count" role="status">{search.loading ? '正在搜索题目和笔记…' : search.error ? '搜索暂时不可用' : `${searchResults.length} 个知识结果`}</div>
-      {searchResults.slice(0, 6).map((item) => <Link key={item.href} href={item.href} navigate={navigate}><small>{item.questionNumber ? '题目' : item.section === 'resources' ? '资料' : '笔记'} · {item.category}</small><strong>{item.title}</strong><span>{item.snippet}</span></Link>)}
+    }}><div className="result-count" role="status">{search.loading ? '正在搜索题目和笔记…' : search.error ? '搜索暂时不可用' : `${results?.total ?? searchResults.length} 个知识结果`}</div>
+      {searchResults.map((item) => <Link key={item.href} href={item.href} navigate={navigate}><small>{item.questionNumber ? '题目' : item.section === 'resources' ? '资料' : '笔记'} · {item.category}</small><strong>{item.title}</strong><span>{item.snippet}</span></Link>)}
       {search.error && <p role="alert">{search.error}<button onClick={() => { searchRef.current?.focus({ preventScroll: true }); search.retry(); }}>重试搜索</button></p>}
       {!search.loading && !search.error && !searchResults.length && <p>没有找到相关内容，试试“React”或“性能”。</p>}
       <div className="search-all">{link(`?view=notes&q=${encodeURIComponent(query)}`, '查看专题与笔记 →')}{link(`?view=questions&q=${encodeURIComponent(query)}`, '查看全部题目结果 →')}{link(`?view=resources&q=${encodeURIComponent(query)}`, '查看相关资料 →')}</div>

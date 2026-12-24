@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import library from 'virtual:library';
 import type { ArticleMetadata } from './data-utils';
-import { searchHits, type SearchDocument } from './search-utils';
+import { searchHits, searchSnippet, type SearchDocument } from './search-utils';
 import type { QuestionEntry } from './library-utils';
 export const articles = library.articles.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, 'zh-CN'));
+const articlesById = new Map(articles.map(article => [article.id, article]));
 const noQuestions: QuestionEntry[] = [];
 const bodies = new Map<string, Promise<string>>();
 let searchRequest: Promise<SearchDocument[]> | undefined;
@@ -18,7 +19,7 @@ export const useQuestions = (enabled = true) => {
     setError('');
     questionRequest ??= readJSON(library.questionsPath).then(data => {
       if (!Array.isArray(data) || data.some(item => !item || !Number.isSafeInteger(item.number) || item.number < 1 || typeof item.title !== 'string'
-        || !articles.some(article => article.id === item.articleId) || !Array.isArray(item.tags))) throw new Error('题目目录格式错误');
+        || !articlesById.has(item.articleId) || !Array.isArray(item.tags))) throw new Error('题目目录格式错误');
       return data as QuestionEntry[];
     }).catch(error => { questionRequest = undefined; throw error; });
     questionRequest.then(data => { if (active) { setQuestions(data); setLoaded(true); } }, error => { if (active) setError(error.message); });
@@ -66,11 +67,15 @@ export const useSearchIndex = (query: string) => {
   }, [active, documents, attempt]);
   return { documents, error: active ? error : '', loading: active && !documents && !error, retry: () => setAttempt((value) => value + 1) };
 };
-export const searchArticles = (query: string, documents: SearchDocument[] = []) => {
-  const byId = new Map(articles.map(article => [article.id, article]));
-  return searchHits(documents, query).flatMap(hit => {
-    const article = byId.get(hit.id);
-    return article ? [{ ...article, title: hit.questionTitle ?? article.title, questionNumber: hit.questionNumber,
-      href: `?article=${encodeURIComponent(article.id)}${hit.anchor ? `#${hit.anchor}` : ''}`, snippet: hit.snippet }] : [];
+export const searchArticles = (query: string, documents: SearchDocument[], limit: number) => {
+  const hits = searchHits(documents, query).filter(hit => articlesById.has(hit.id));
+  const items = hits.slice(0, limit).map(hit => {
+    const article = articlesById.get(hit.id)!;
+    return {
+      category: article.category, section: article.section, title: hit.questionTitle ?? article.title,
+      questionNumber: hit.questionNumber, snippet: searchSnippet(hit, query),
+      href: `?article=${encodeURIComponent(article.id)}${hit.anchor ? `#${hit.anchor}` : ''}`,
+    };
   });
+  return { total: hits.length, items };
 };

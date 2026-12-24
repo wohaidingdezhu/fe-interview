@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { articles, useSearchIndex } from './content';
 import { filterItems, type ListItem } from './data-utils';
-import { searchDocuments, searchHits } from './search-utils';
+import { searchDocuments, searchSnippet } from './search-utils';
 import { normalizeCategory } from './categories';
 import { NavigationLink as Link, type Navigate } from './NavigationLink';
 
@@ -20,19 +20,15 @@ export const LibraryList = ({ params, navigate, onListReady }: Props) => {
   const query = params.get('q') || '';
   const search = useSearchIndex(query);
   useLayoutEffect(() => { if (!search.loading) onListReady?.(); }, [search.loading, onListReady]);
-  const matches = query.trim() ? searchDocuments(search.documents || [], query) : undefined;
-  const questionMatches = new Map<string, { title: string; href: string }>();
-  if (query.trim()) for (const hit of searchHits(search.documents || [], query)) {
-    if (hit.anchor && !questionMatches.has(hit.id)) questionMatches.set(hit.id, { title: hit.questionTitle!, href: `?article=${encodeURIComponent(hit.id)}#${hit.anchor}` });
-  }
+  const matches = useMemo(() => query.trim() ? searchDocuments(search.documents ?? [], query) : undefined,
+    [search.documents, query]);
   const type = params.get('type') || '';
   const showMaintenance = import.meta.env.DEV;
   const maintenance = showMaintenance ? params.get('maintenance') || '' : '';
   const requestedSort = params.get('sort') || '';
   const sort = ['newest', 'oldest', 'title'].includes(requestedSort) ? requestedSort : query.trim() ? 'relevance' : 'newest';
   const pageSize = [6, 12, 24].includes(Number(params.get('size'))) ? Number(params.get('size')) : 6;
-  const ranks = new Map([...matches?.keys() ?? []].map((id, rank) => [id, rank]));
-  const matchedItems = matches ? items.filter(item => matches.has(item.id)).sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!) : items;
+  const matchedItems = matches ? items.filter(item => matches.has(item.id)).sort((a, b) => matches.get(a.id)!.rank - matches.get(b.id)!.rank) : items;
   const result = filterItems(matchedItems, { query: '', category, tags: selectedTags, type, maintenance, sort, page: Number(params.get('page')) || 1, pageSize });
   const categories = [...new Set(items.map((item) => item.category))];
   const types = [...new Set(items.map((item) => item.type))];
@@ -76,15 +72,19 @@ export const LibraryList = ({ params, navigate, onListReady }: Props) => {
     </section>
     <div className="list-summary"><span role="status">{search.loading ? '正在搜索正文…' : search.error ? '搜索暂时不可用，请重试' : <>共找到 <strong>{result.total}</strong> 篇内容</>}</span>{hasFilters && <button className="text-button" onClick={() => { navigate(resetHref); searchRef.current?.focus(); }}>清除筛选 ×</button>}<label>每页<select aria-label="每页条数" value={pageSize} onChange={(event) => update('size', event.target.value)}>{[6,12,24].map((size) => <option key={size} value={size}>{size} 条</option>)}</select></label></div>
     {search.error && <p role="alert">{search.error}<button className="text-button" onClick={search.retry}>重试搜索</button></p>}
-    <div className="resource-list">{result.items.map((item) => <article key={item.id} className="resource-card">
-      <div className="resource-meta"><span className="pill">{item.type}</span>{import.meta.env.DEV && item.status === 'published' && <span className="pill published-label">已公开</span>}{item.status === 'draft' && item.quality === 'complete' && <span className="pill review-label">待审核</span>}{item.status === 'draft' && item.quality === 'incomplete' && <span className="pill incomplete-label">待补充</span>}{item.status === 'draft' && item.quality === undefined && <span className="pill draft-label">草稿 · 仅本地预览</span>}<span>{item.category}</span><time dateTime={item.addedAt}>{item.addedAt}</time></div>
-      <h2><Link data-list-entry="" href={item.url || `?article=${item.id}`} navigate={navigate}>{item.title}<span aria-hidden="true">→</span></Link></h2>
-      <p>{item.description}</p>
-      {(item.questionCount ?? 0) > 0 && <p className="resource-source">共 {item.questionCount} 题 · 已复核 {item.publishedQuestionCount} · 待处理 {(item.questionCount ?? 0) - (item.publishedQuestionCount ?? 0)}{(item.publishedQuestionCount ?? 0) > 0 && (item.publishedQuestionCount ?? 0) < (item.questionCount ?? 0) ? ' · 部分公开' : ''}</p>}
-      {matches?.has(item.id) && <p className="search-snippet">{matches.get(item.id)}</p>}
-      {questionMatches.has(item.id) && <Link data-list-entry="" className="question-result-link" href={questionMatches.get(item.id)!.href} navigate={navigate}>阅读 {questionMatches.get(item.id)!.title} →</Link>}
-      <div className="resource-bottom"><span className="resource-source">{item.source}</span><div>{item.tags.map((tag) => <button className="tag" key={tag} aria-label={`筛选标签 ${tag}`} onClick={() => toggleTag(tag)}>{tag}</button>)}</div></div>
-    </article>)}</div>
+    <div className="resource-list">{result.items.map((item) => {
+      const match = matches?.get(item.id);
+      const question = match?.question;
+      return <article key={item.id} className="resource-card">
+        <div className="resource-meta"><span className="pill">{item.type}</span>{import.meta.env.DEV && item.status === 'published' && <span className="pill published-label">已公开</span>}{item.status === 'draft' && item.quality === 'complete' && <span className="pill review-label">待审核</span>}{item.status === 'draft' && item.quality === 'incomplete' && <span className="pill incomplete-label">待补充</span>}{item.status === 'draft' && item.quality === undefined && <span className="pill draft-label">草稿 · 仅本地预览</span>}<span>{item.category}</span><time dateTime={item.addedAt}>{item.addedAt}</time></div>
+        <h2><Link data-list-entry="" href={item.url || `?article=${item.id}`} navigate={navigate}>{item.title}<span aria-hidden="true">→</span></Link></h2>
+        <p>{item.description}</p>
+        {(item.questionCount ?? 0) > 0 && <p className="resource-source">共 {item.questionCount} 题 · 已复核 {item.publishedQuestionCount} · 待处理 {(item.questionCount ?? 0) - (item.publishedQuestionCount ?? 0)}{(item.publishedQuestionCount ?? 0) > 0 && (item.publishedQuestionCount ?? 0) < (item.questionCount ?? 0) ? ' · 部分公开' : ''}</p>}
+        {match && <p className="search-snippet">{searchSnippet(match.hit, query)}</p>}
+        {question && <Link data-list-entry="" className="question-result-link" href={`?article=${encodeURIComponent(item.id)}#${question.anchor}`} navigate={navigate}>阅读 {question.questionTitle} →</Link>}
+        <div className="resource-bottom"><span className="resource-source">{item.source}</span><div>{item.tags.map((tag) => <button className="tag" key={tag} aria-label={`筛选标签 ${tag}`} onClick={() => toggleTag(tag)}>{tag}</button>)}</div></div>
+      </article>;
+    })}</div>
     {!search.loading && !search.error && !result.total && <div className="empty-state"><span aria-hidden="true">⌕</span><h2>没有找到匹配内容</h2><p>减少筛选条件，或换一个关键词再试。</p><Link className="text-button" href={`?view=${view}`} navigate={navigate}>查看全部{title} →</Link></div>}
     <nav className="list-pagination" aria-label="列表分页"><button disabled={result.page === 1} onClick={() => update('page', String(result.page - 1))}>← 上一页</button><span>第 {result.page} / {result.pages} 页</span><button disabled={result.page === result.pages} onClick={() => update('page', String(result.page + 1))}>下一页 →</button></nav>
   </>;

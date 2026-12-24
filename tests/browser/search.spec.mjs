@@ -153,3 +153,25 @@ test('题库按标题相关性展示并从首个结果开始学习', async ({ pa
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`${number}｜`);
   await expect(page.getByRole('button', { name: /标记已读并/ })).toBeEnabled();
 });
+
+test('全局搜索只展示前六条有效结果，总数仍包含其余命中', async ({ page }) => {
+  const documents = Array.from({ length: 8 }, (_, index) => ({
+    id: 'interview-react', text: `React 搜索示例 ${index + 1}`, questionNumber: index + 1,
+    questionTitle: `Q${index + 1}｜React`, anchor: `q${index + 1}`,
+  }));
+  await page.route('**/search/index-*.json', route => route.fulfill({
+    json: [{ id: 'missing-article', title: 'React', text: 'React' }, ...documents],
+  }));
+  await page.goto('/');
+  const input = page.getByRole('searchbox', { name: '搜索题目和笔记' });
+  await input.fill('React');
+  const results = page.locator('.search-results');
+  await expect(results.getByRole('status')).toHaveText('8 个知识结果');
+  const links = results.locator(':scope > a');
+  await expect(links).toHaveCount(6);
+  await expect(results.locator('.search-all a')).toHaveCount(3);
+  await expect(links.last()).toContainText('React 搜索示例 6');
+  await input.fill('示例 8');
+  await expect(results.getByRole('status')).toHaveText('1 个知识结果');
+  await expect(links).toHaveAttribute('href', '?article=interview-react#q8');
+});

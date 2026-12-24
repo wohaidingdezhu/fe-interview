@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contentAssets } from '../scripts/content-assets.mjs';
-import { searchDocuments, searchHits } from '../src/search-utils.ts';
+import { searchDocuments, searchHits, searchSnippet } from '../src/search-utils.ts';
 import { exactQuestionNumber, questionPage } from '../src/library-utils.ts';
 import { filterItems } from '../src/data-utils.ts';
 
@@ -16,7 +16,7 @@ test('目录不携带正文，正文变更只改变对应资产地址；搜索�
   const documents = JSON.parse(first.assets.find(item => item.fileName === first.catalog.searchPath).source);
   assert.ok(searchDocuments(documents, 'react 取消').has('test'));
   assert.equal(searchDocuments(documents, 'react 不存在').size, 0);
-  assert.match(searchDocuments(documents, 'AbortController').get('test'), /取消请求/);
+  assert.match(searchSnippet(searchDocuments(documents, 'AbortController').get('test').hit, 'AbortController'), /取消请求/);
   assert.ok(searchDocuments(documents, '状态管理快照').has('test'));
   assert.equal(documents[0].title, article.title);
   assert.deepEqual(documents[0].aliases, article.aliases);
@@ -110,4 +110,25 @@ test('全角与半角题号可混用，普通关键词和非标准题号保持�
   for (const query of ['Ｑ：１', 'React q：１']) {
     assert.deepEqual(questionPage(items, { ...options, query }).queue.map(q => q.number), [1]);
   }
+});
+
+test('专题摘要与题目跳转各自保留最相关的命中，同分沿用索引顺序', () => {
+  const topic = { id: 'js', title: '缓存', text: '缓存总览' };
+  const first = { id: 'js', title: '缓存实践', text: '缓存实践', anchor: 'q1', questionNumber: 1 };
+  const second = { id: 'js', title: '其他', text: '也包含缓存', anchor: 'q2', questionNumber: 2 };
+  const note = { id: 'note', title: '缓存', text: '缓存笔记' };
+  const matches = searchDocuments([second, first, topic, note], '缓存');
+  assert.deepEqual([...matches.keys()], ['js', 'note']);
+  assert.equal(matches.get('js').hit, topic);
+  assert.equal(matches.get('js').question, first);
+  assert.equal(matches.get('note').question, undefined);
+  assert.equal(matches.get('note').rank, 1);
+});
+
+test('摘要定位首个正文词，混合题号、大小写和长文本时仍保留上下文', () => {
+  const doc = { id: 'js', questionNumber: 1, text: 'Q1' + '前'.repeat(90) + 'React' + '后'.repeat(160) };
+  const query = 'Ｑ：１ REACT 后';
+  const [hit] = searchHits([doc], query);
+  assert.equal(searchSnippet(hit, query), '…' + '前'.repeat(40) + 'React' + '后'.repeat(115) + '…');
+  assert.equal(searchSnippet(hit, 'Q1'), doc.text.slice(0, 160) + '…');
 });
