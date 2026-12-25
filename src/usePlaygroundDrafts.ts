@@ -23,12 +23,12 @@ const readDraft = (key: string) => {
   catch { return undefined; }
 };
 
-const loadDrafts = (scope: string) => {
+const loadDrafts = (scope: string, javascript: string) => {
   const result = {} as Record<Language, Draft>;
   for (const language of languages) {
     const saved = readDraft(draftKey(scope, language));
     result[language] = {
-      code: saved ?? templates[language], saved,
+      code: saved ?? (language === 'JavaScript' ? javascript : templates[language]), saved,
       status: saved === undefined ? 'unreadable' : 'saved',
     };
   }
@@ -50,8 +50,9 @@ const saveDraft = (key: string, draft: Draft, code: string): Draft => {
 };
 
 // ArticleReader 用题目或文章的 scope 作 key，切题时同时重建草稿和撤销记录。
-export const usePlaygroundDrafts = (scope: string, language: Language) => {
-  const [drafts, setDrafts] = useState(() => loadDrafts(scope));
+export const usePlaygroundDrafts = (scope: string, language: Language, javascript: string = templates.JavaScript) => {
+  const [drafts, setDrafts] = useState(() => loadDrafts(scope, javascript));
+  const template = language === 'JavaScript' ? javascript : templates[language];
   const draft = drafts[language];
   const key = draftKey(scope, language);
 
@@ -66,7 +67,7 @@ export const usePlaygroundDrafts = (scope: string, language: Language) => {
           return { ...current, [language]: { ...local, saved: latest, status: 'saved' } };
         }
         const status = latest !== local.saved ? 'conflict'
-          : local.code === (local.saved ?? templates[language]) ? 'saved' : 'unsaved';
+          : local.code === (local.saved ?? template) ? 'saved' : 'unsaved';
         return local.status === status ? current : { ...current, [language]: { ...local, status } };
       });
     };
@@ -80,16 +81,16 @@ export const usePlaygroundDrafts = (scope: string, language: Language) => {
       window.removeEventListener('storage', sync);
       window.removeEventListener('focus', refresh);
     };
-  }, [key, language]);
+  }, [key, language, template]);
 
   const updateCode = (code: string, undo?: string) => {
     const next = saveDraft(key, draft, code);
     setDrafts(current => ({ ...current, [language]: { ...next, undo } }));
   };
   const reset = () => {
-    const template = templates[language];
     // 连续重置也只保留第一次重置前的内容。
     updateCode(template, draft.code === template ? draft.undo ?? draft.code : draft.code);
+    return template;
   };
   const undoReset = () => {
     if (draft.undo !== undefined) updateCode(draft.undo);

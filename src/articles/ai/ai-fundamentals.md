@@ -60,9 +60,9 @@ AI 涵盖的任务比聊天更广。这篇聚焦生成文本的大语言模型�
 
 ## 一个可以本地运行的输出校验练习
 
-下面是自拟的简化摘要结构。把代码粘贴到浏览器控制台或 Node.js 中运行，不调用模型：
+文末练习区已填入下面的摘要校验示例。点击运行，先检查三个返回值，再尝试修改摘要。整个练习都在本地完成。
 
-```javascript
+```javascript playground
 const articleIds = new Set(['closure', 'http-cache']);
 const hasValidSummaryShape = value => Boolean(
   value && typeof value === 'object'
@@ -95,6 +95,7 @@ console.log(hasValidSummaryShape({ summary: '', sources: ['closure'] })); // fal
 
 - 为什么增加聊天历史不能替代微调？前者改变输入，后者改变参数。
 - 为什么回答流畅仍要核验？语言生成目标与业务事实验证并不是同一件事。
+- 模型如何利用已经读过的 Token？先[手算一次注意力](?article=ai-attention)，再试试[温度与采样](?article=ai-sampling)。
 - 如何让回答引用资料？继续阅读 [RAG：让回答有可核对的依据](?article=rag-basics)。
 - 模型如何执行动作？继续阅读 [AI Agent：工具调用、工作流与执行边界](?article=ai-agent-basics)。
 

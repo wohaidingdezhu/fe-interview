@@ -9,7 +9,7 @@ React + TypeScript + Vite 构建的静态资料库，公开阅读分成四个入
 
 内容列表支持关键词、分类、类型和多个标签组合筛选，标签取交集；支持排序与分页。分类自动汇总，无需修改页面代码。列表筛选条件保存在 URL 中，可直接分享和刷新。
 
-“AI 与 Agent”分类提供四篇入门笔记，建议依次阅读 [AI 基础](src/articles/ai/ai-fundamentals.md)、[RAG](src/articles/ai/rag-basics.md)、[AI Agent](src/articles/ai/ai-agent-basics.md)，再用 [AI 应用评估](src/articles/ai/ai-evaluation.md)练习判断改动是否有效。内容包括 Token 与上下文、检索与引用评估、工具调用与执行边界，以及 MCP 的定位；来源和审核日期随文章保存。可通过 `ai-agent`、`人工智能入门`、`检索增强生成`、`evals` 等别名搜索，也可收藏后纳入现有学习清单。这里只补充知识内容，未接入模型服务。
+“AI 与 Agent”分类有七篇笔记。先读 [AI 基础](src/articles/ai/ai-fundamentals.md)，再用 [注意力机制](src/articles/ai/ai-attention.md)、[生成与采样](src/articles/ai/ai-sampling.md) 和 [推理性能](src/articles/ai/ai-inference.md) 理解模型怎样读取上下文、选出下一个 Token、复用历史计算。最后用 [RAG](src/articles/ai/rag-basics.md)、[AI Agent](src/articles/ai/ai-agent-basics.md) 和 [AI 应用评估](src/articles/ai/ai-evaluation.md) 练习检索、工具执行和结果验证。可按 QKV、核采样、TTFT、检索增强生成、ai-agent 或 evals 搜索。
 
 首页分类同时覆盖只有笔记的主题：此类分类进入笔记列表并显示篇数，有面试题的分类仍进入题库。
 
@@ -271,7 +271,7 @@ Pages 的发布源使用 **GitHub Actions**。日常更新流程是：整理内�
 
 **华为 OD 区间题学习路径**（`?view=learning&path=od-intervals`）共 18 步。先用 Q440 的浏览器版读取输入，再练习滑动窗口、前缀和、单调队列、差分和扫描线。Q471 和 Q472 是两道综合练习，分别计算峰值总时长和首次超限指令。Q473 和 Q474 进一步比较树状数组与线段树，处理交替查询和负载撤销。可从第 10 步开始综合练习，或从第 12 步进入进阶练习。第 14 至 18 步用同一组任务练习五种目标。Q448 求最多任务数，Q475 求最大收益并还原原始编号，Q476 限制接单数量，Q477 必须接满指定数量，Q478 为全部任务分配最少的机器。复制 JavaScript 代码到练习区，留空输入运行样例，再换成自定义输入。题目为专项练习，完整题解见[华为 OD 机试专题](src/articles/interview-huawei-od.md)。
 
-**AI 应用学习路径**（`?view=learning&path=ai-basics`）依次串起模型输出与校验、RAG 依据、Agent 执行边界和应用评估四篇笔记。各步沿用文章里的本地练习，直接复用已有阅读标记。仅包含笔记的路径和清单不需要加载题目目录。
+**AI 应用学习路径**（`?view=learning&path=ai-basics`）共七步。第 1 至 4 步和第 7 步在文末提供 JavaScript 练习区，默认载入正文中标记为 `javascript playground` 的首个代码块。有本地草稿时优先恢复草稿，点击重置可找回示例。练习使用自拟数据，无需密钥或模型服务。路径复用已有阅读标记，纯笔记清单无需加载题目目录。
 
 路径配置在 `src/learning-paths.ts`，通过稳定内容键关联现有题目和笔记，标题和链接从当前公开目录解析。测试校验所有步骤都对应公开内容；目录加载失败可重试，缺少步骤时禁用整条路径的开始按钮。已读进度只反映阅读标记，不作为掌握程度评估。
 

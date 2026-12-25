@@ -49,9 +49,9 @@ technologyVersion: "AI 应用评估通用概念；2026-11-02 核对，示例不�
 
 ## 可本地运行：一个很容易被钻空子的检查
 
-这段 JavaScript 不调用模型，可在 Node.js 或浏览器控制台运行：
+在文末练习区运行这段 JavaScript，先预测哪几条会通过检查。练习使用三条固定样本，无需调用模型。
 
-```javascript
+```javascript playground
 const samples = [
   { id: 'correct', answer: '不会自动同步，可以导出备份再导入。' },
   { id: 'wrong', answer: '登录账号即可自动同步。' },

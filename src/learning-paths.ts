@@ -17,9 +17,12 @@ export const learningPaths: readonly LearningPathDefinition[] = [{
   ],
 }, {
   id: 'ai-basics', subject: 'AI', title: 'AI 应用学习路径',
-  description: '适合想了解如何构建和验证 AI 应用的前端开发者。用现有笔记和可在本地运行的练习，从理解模型输出学到应用评估。',
+  description: '从模型怎样读取上下文、选择下一个 Token，到排查首字延迟。再用资料库问答练习检索、工具调用和效果评估。所有练习都能离线计算，无需模型密钥。',
   steps: [
-    { key: 'a:ai-fundamentals', stage: '理解模型输出', goal: '区分 Token、向量和上下文，运行输出校验示例，验证缺字段和类型错误会被拒绝。' },
+    { key: 'a:ai-fundamentals', stage: '理解模型输出', goal: '区分 Token、向量和上下文，运行输出校验示例，检查无效来源和空摘要。' },
+    { key: 'a:ai-attention', stage: '手算注意力', goal: '用 Q、K、V 算出加权和，修改未来位置的值，验证因果掩码的效果。' },
+    { key: 'a:ai-sampling', stage: '选择下一个 Token', goal: '固定随机数，改变温度和 Top-p，解释候选集合和抽样结果的变化。' },
+    { key: 'a:ai-inference', stage: '定位生成延迟', goal: '跟踪 KV Cache 如何复用历史，比较总耗时相同的两次请求，算出首 Token 延迟和后续平均间隔。' },
     { key: 'a:rag-basics', stage: '让回答有据可查', goal: '用固定资料和问题做练习，分别判断检索有没有找到依据、回答有没有正确使用依据。' },
     { key: 'a:ai-agent-basics', stage: '设计工具执行边界', goal: '区分工具请求、执行结果和任务完成，写出超时或结果未知时的处理步骤。' },
     { key: 'a:ai-evaluation', stage: '验证应用改动', goal: '运行关键词规则的反例，为一个场景写出样例、失败条件与回归检查。' },

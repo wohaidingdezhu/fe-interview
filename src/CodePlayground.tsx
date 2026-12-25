@@ -1,22 +1,22 @@
 import { useState, type KeyboardEvent } from 'react';
 import { PlaygroundEditor } from './PlaygroundEditor';
-import { filenames, languages, templates, type Language } from './playground-languages';
+import { filenames, languages, type Language } from './playground-languages';
 import { usePlaygroundDrafts } from './usePlaygroundDrafts';
 import { usePlaygroundRunner } from './usePlaygroundRunner';
 
-export const CodePlayground = ({ draftScope = 'default' }: { draftScope?: string }) => {
+export const CodePlayground = ({ draftScope = 'default', example }: { draftScope?: string; example?: string }) => {
   const [language, setLanguage] = useState<Language>('JavaScript');
   const [input, setInput] = useState('');
   const [fontSize, setFontSize] = useState(12);
-  const draft = usePlaygroundDrafts(draftScope, language);
+  const draft = usePlaygroundDrafts(draftScope, language, example);
   const { iframeRef, runner, logs, run, clearOutput, clearLogs } = usePlaygroundRunner();
 
   const runCode = () => {
     if (language === 'JavaScript') run(draft.code, input);
   };
   const reset = () => {
-    draft.reset();
-    if (language === 'JavaScript') run(templates.JavaScript, input);
+    const template = draft.reset();
+    if (language === 'JavaScript') run(template, input);
   };
   const undoReset = () => {
     draft.undoReset();

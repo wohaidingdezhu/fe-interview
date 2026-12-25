@@ -28,16 +28,21 @@ export const ArticleReader = ({ article, reader, navigate, learning, hash, quest
   const { body, readerRef, retryBodyRef, retry, setToc, onReaderReady, onReaderError } = reader;
   const inStudy = returnHref !== undefined;
   const draftScope = article.id + ':' + (question || /^#(q\d+)$/i.exec(hash)?.[1] || 'article');
+  // 只把作者标记的完整示例放入练习区，普通代码片段继续用于阅读。
+  const example = article.category === 'AI 与 Agent'
+    ? body?.content?.match(/^```javascript playground\r?\n([\s\S]*?)\r?\n```[ \t]*\r?$/m)?.[1]
+    : undefined;
+  const playground = <ReaderBoundary key={draftScope}>
+    <Suspense fallback={<p role="status">正在加载代码运行工具…</p>}>
+      <CodePlayground draftScope={draftScope} example={example} />
+    </Suspense>
+  </ReaderBoundary>;
   return <>
     <ArticleHeader article={article} navigate={navigate} listReturn={readListReturn(window.history.state)} study={inStudy ? { question, returnHref } : undefined} />
     {!inStudy && !article.questionCount && article.section !== 'resources' && <LearningControls itemKey={`a:${article.id}`} learning={learning} />}
     {learning.error && <p role="status">{learning.error}</p>}
     {article.quality === 'incomplete' && <p className="quality-notice" role="note">{article.questionCount > 0 ? '这篇专题尚未完成逐题审核；已审核题目可以单独上线，其余内容继续保留为草稿。' : '这篇知识文章仍待补充和审核，暂不公开发布。'}</p>}
-    {playgroundCategories.has(article.category) && <ReaderBoundary key={draftScope}>
-      <Suspense fallback={<p role="status">正在加载代码运行工具…</p>}>
-        <CodePlayground draftScope={draftScope} />
-      </Suspense>
-    </ReaderBoundary>}
+    {playgroundCategories.has(article.category) && playground}
     <div id="article-reader" ref={readerRef} role="region" aria-label="文章正文" tabIndex={-1}>
       {body?.error ? <p>
         <span role="status">{body.retrying ? '正在重新加载正文…' : ''}</span>
@@ -51,6 +56,7 @@ export const ArticleReader = ({ article, reader, navigate, learning, hash, quest
         </Suspense>
       </ReaderBoundary> : <p role="status">正在加载正文…</p>}
     </div>
+    {example && playground}
     {!inStudy && <ArticleNavigation article={article} navigate={navigate} />}
   </>;
 };
