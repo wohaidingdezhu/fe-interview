@@ -75,3 +75,22 @@ test('首页提供题目、专题、笔记入口，手机目录保留原生 dial
   assert.doesNotMatch(questionList,/aria-label="题库连续学习"|学习清单范围/);
  }finally{await server.close();}
 });
+
+test('长文滚动按位置定位最后一个越过定位线的标题，避免逐个读取布局', async () => {
+  const server = await createServer({ configFile: false, cacheDir: '.reports/vite-discovery-test-cache', optimizeDeps: { noDiscovery: true, include: [] }, plugins: [react()], server: { middlewareMode: true, hmr: false }, appType: 'custom' });
+  try {
+    const { activeHeadingId } = await server.ssrLoadModule('/src/TableOfContents.tsx');
+    assert.equal(activeHeadingId([]), '');
+    for (const boundary of [-1, 0, 1, 20, 38, 39]) {
+      let reads = 0;
+      const nodes = Array.from({ length: 40 }, (_, i) => ({
+        id: 'q' + i,
+        getBoundingClientRect() { reads++; return { top: 145 + (i - boundary) * 100 }; },
+      }));
+      assert.equal(activeHeadingId(nodes), 'q' + Math.max(0, boundary));
+      assert.ok(reads <= 6);
+    }
+    const tied = [140, 145, 145, 146].map((top, id) => ({ id: String(id), getBoundingClientRect: () => ({ top }) }));
+    assert.equal(activeHeadingId(tied), '2');
+  } finally { await server.close(); }
+});

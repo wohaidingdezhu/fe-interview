@@ -1,15 +1,28 @@
 import { createHash } from 'node:crypto';
+import { parseMarkdown } from './markdown.mjs';
 import { inspectQuestions, questionPublicationFor } from './publication.mjs';
 function assetPath(prefix, value) { return `${prefix}-${createHash('sha256').update(value).digest('hex').slice(0, 16)}.json`; }
+function hasDefinitions(node) {
+  return node.type === 'definition' || node.type === 'footnoteDefinition' || node.children?.some(hasDefinitions);
+}
+
 export function contentAssets(library) {
   const assets = [];
   // 目录、搜索正文和题目索引共享本次解析，避免对同一篇 Markdown 重建三次语法树。
-  const inspected = library.articles.map(article => ({ article, questions: inspectQuestions(article) }));
-  const articles = inspected.map(({ article: { content, ...metadata }, questions }) => {
+  const inspected = library.articles.map(article => {
+    const tree = parseMarkdown(article.content);
+    const questions = inspectQuestions(article, tree);
+    // 只在正文文件内记录单题范围。引用定义和脚注可能在其他题里，保留整篇解析。
+    const questionRanges = questions.length > 1 && !hasDefinitions(tree)
+      ? Object.fromEntries(questions.map(({ number, start, end }) => [`q${number}`, [start, end]]))
+      : undefined;
+    return { article, questions, questionRanges };
+  });
+  const articles = inspected.map(({ article: { content, ...metadata }, questions, questionRanges }) => {
     const publishedQuestionCount = library.questionPublication === undefined
       ? (metadata.status === 'published' ? questions.length : 0)
       : questions.filter((question) => questionPublicationFor(library, question.number).status === 'published').length;
-    const source = JSON.stringify({ content });
+    const source = JSON.stringify({ content, questionRanges });
     const bodyPath = assetPath(`content/${metadata.id}`, source);
     assets.push({ fileName: bodyPath, source });
     const questionCount = metadata.questionCount ?? questions.length;

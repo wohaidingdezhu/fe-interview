@@ -9,6 +9,17 @@ import { studyHref } from './study-session';
 
 const isQuestion = (heading: Heading) => /^q[1-9]\d*$/.test(heading.id);
 
+// 正文标题按页面自上而下排列。找最后一个越过定位线的标题，首个标题还未到达时仍选中它。
+export const activeHeadingId = (nodes: HTMLElement[]) => {
+  let left = 0, right = nodes.length;
+  while (left < right) {
+    const mid = Math.floor((left + right) / 2);
+    if (nodes[mid].getBoundingClientRect().top <= 145) left = mid + 1;
+    else right = mid;
+  }
+  return nodes[Math.max(0, left - 1)]?.id ?? '';
+};
+
 export const filterHeadings = (headings: Heading[], query: string) => {
   const { questions, words } = parseSearchQuery(query);
   return headings.filter(heading => questions.every(number => heading.id === `q${number}`)
@@ -47,7 +58,7 @@ export const TableOfContents = ({ headings, articleId, hash, navigate, onActive,
   useEffect(() => {
     const nodes = headings.map(heading => document.getElementById(heading.id)).filter((node): node is HTMLElement => Boolean(node));
     let frame = 0;
-    const update = () => { frame = 0; const current = [...nodes].reverse().find(node => node.getBoundingClientRect().top <= 145) || nodes[0]; setActive(current?.id || ''); };
+    const update = () => { frame = 0; setActive(activeHeadingId(nodes)); };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
     let hashId = '';
     try { hashId = decodeURIComponent(hash.replace(/^#/, '')); } catch { /* 无效编码退回滚动位置判断。 */ }

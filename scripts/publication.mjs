@@ -5,9 +5,8 @@ import { parseMarkdown, markdownNodes, withoutDefinitions } from './markdown.mjs
 const implementationPattern = /(^实现|手动实现|^手写|^封装|^编写|^写一个|^写出|^还原|用.+实现|CSS 实现|拖动实现|链式调用实现|内在实现|拓扑排序|笛卡尔积|并发任务控制|数组打平|深拷贝|柯里化|防抖|节流|截流|全排列|反转.*链表|二叉树.*遍历|链表.*中间节点)/i;
 const defaultQuestionPublication = Object.freeze({ status: 'draft', quality: 'incomplete', sources: [] });
 
-export function inspectQuestions(article) {
+export function inspectQuestions(article, tree = parseMarkdown(article.content)) {
   // 用整篇 Markdown 的语法树识别题目与引用，避免代码示例被拆成题目。
-  const tree = parseMarkdown(article.content);
   const headings = tree.children.flatMap(node => {
     if (node.type !== 'heading' || node.depth !== 2) return [];
     const start = node.position.start.offset, bodyStart = node.position.end.offset;

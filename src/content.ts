@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import library from 'virtual:library';
 import type { ArticleMetadata } from './data-utils';
+import type { ArticleBody } from './article-body';
 import { searchHits, searchSnippet, type SearchDocument } from './search-utils';
 import type { QuestionEntry } from './library-utils';
 export const articles = library.articles.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, 'zh-CN'));
 const articlesById = new Map(articles.map(article => [article.id, article]));
 const noQuestions: QuestionEntry[] = [];
-const bodies = new Map<string, Promise<string>>();
+const bodies = new Map<string, Promise<ArticleBody>>();
 let searchRequest: Promise<SearchDocument[]> | undefined;
 let questionRequest: Promise<QuestionEntry[]> | undefined;
 export const useQuestions = (enabled = true) => {
@@ -38,7 +39,7 @@ export const loadArticle = (article: ArticleMetadata) => {
   if (!request) {
     request = readJSON(article.bodyPath).then((data) => {
       if (!data || typeof data !== 'object' || !('content' in data) || typeof data.content !== 'string') throw new Error('正文数据格式错误。');
-      return data.content;
+      return data as ArticleBody;
     }).catch((error) => { bodies.delete(article.bodyPath); throw error; });
     bodies.set(article.bodyPath, request);
   }
