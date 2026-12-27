@@ -27,12 +27,22 @@ export const createRunnerDocument = (code: string, channel: string, input = '') 
       if (typeof value === 'bigint') return value + 'n';
       if (typeof value === 'number') return Object.is(value, -0) ? '-0' : String(value);
       try {
+        if (value === undefined || typeof value === 'symbol' || typeof value === 'function') return String(value);
         if (value instanceof Error) return String(value.stack || value.message);
         const ancestors = [];
         const collections = new WeakMap();
-        return JSON.stringify(value, function (_key, item) {
+        return JSON.stringify(value, function (key, item) {
+          // JSON 默认会丢字段、把非有限数写成 null、把 -0 写成 0。仅在控制台视图中标注这些值。
+          if (item === undefined) return Array.isArray(this) && !Object.hasOwn(this, key) ? '[empty]' : '[undefined]';
+          if (typeof item === 'number') {
+            if (Object.is(item, -0)) return '[-0]';
+            return Number.isFinite(item) ? item : '[' + item + ']';
+          }
+          if (typeof item === 'symbol') return '[' + String(item) + ']';
+          if (typeof item === 'function') return '[Function]';
           if (typeof item === 'bigint') return item + 'n';
           if (item && typeof item === 'object') {
+            if (item instanceof Error) return '[' + String(item) + ']';
             // 复用集合的展示对象，让下面的祖先检查也能识别集合中的循环引用。
             if (collections.has(item)) item = collections.get(item);
             else if (item instanceof Map || item instanceof Set) {

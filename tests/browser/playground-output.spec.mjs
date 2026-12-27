@@ -69,6 +69,23 @@ test('控制台正确显示特殊数值', async ({ page }) => {
   await expect(page.locator('.console-log')).toContainText('NaN Infinity -Infinity -0 0');
 });
 
+test('数组和对象内的异常计算结果不会与零、空值混淆', async ({ page }) => {
+  await page.goto('/?article=closure');
+  const editor = page.getByRole('textbox', { name: 'JavaScript 代码编辑器' });
+  await editor.fill(`const values = [, undefined, null, -0, 0, 0 / 0, 1 / 0];
+console.log({ values, missing: undefined });
+console.log(JSON.stringify(values));`);
+  await editor.press('Control+Enter');
+  const output = page.locator('.console-log');
+  await expect(output).toHaveCount(2);
+  const json = await output.first().evaluate(line => line.lastChild.textContent);
+  expect(JSON.parse(json)).toEqual({
+    values: ['[empty]', '[undefined]', null, '[-0]', 0, '[NaN]', '[Infinity]'],
+    missing: '[undefined]',
+  });
+  await expect(output.last()).toContainText('[null,null,null,0,0,null,null]');
+});
+
 test('难以格式化的对象不会中断后续代码', async ({ page }) => {
   await page.goto('/?article=closure');
   const editor = page.getByRole('textbox', { name: 'JavaScript 代码编辑器' });
