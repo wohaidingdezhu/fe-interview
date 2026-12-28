@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { articles } from './content';
+import { learningPathHref, networkPath } from './learning-paths';
 import { HeaderSearch } from './HeaderSearch';
 import { normalizeCategory } from './categories';
 import { libraryCounts, type LibraryView } from './library-utils';
@@ -8,7 +9,7 @@ import type { ArticleMetadata } from './data-utils';
 
 const sections = [
   ['home', '首页'], ['questions', '全部题目'], ['notes', '专题与笔记'],
-  ['resources', '相关资料'], ['learning', '我的学习'],
+  ['network', '网络知识'], ['resources', '相关资料'], ['learning', '我的学习'],
 ] as const;
 const counts = libraryCounts(articles, []);
 type Props = { route: URL; navigate: Navigate; article?: ArticleMetadata; view: LibraryView | 'article' };
@@ -16,7 +17,11 @@ type Props = { route: URL; navigate: Navigate; article?: ArticleMetadata; view: 
 export const SiteNavigation = memo(({ route, navigate, article, view }: Props) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const section = view === 'article' ? (article?.section === 'resources' ? 'resources' : 'notes') : view;
+  const inNetwork = article
+    ? networkPath.steps.some(step => step.key === `a:${article.id}`)
+    : view === 'learning' && route.searchParams.get('path') === networkPath.id;
+  const articleSection = article?.section === 'resources' ? 'resources' : 'notes';
+  const section = inNetwork ? 'network' : view === 'article' ? articleSection : view;
   const categoryView = section === 'resources' ? 'resources' : section === 'questions' || section === 'home' ? 'questions' : 'notes';
   const categories = new Map<string, { count: number; questions: number }>();
   for (const item of articles) {
@@ -27,7 +32,7 @@ export const SiteNavigation = memo(({ route, navigate, article, view }: Props) =
     totals.questions += item.publishedQuestionCount;
     categories.set(item.category, totals);
   }
-  const category = article?.category || normalizeCategory(route.searchParams.get('category') || '');
+  const category = article?.category || (inNetwork ? '网络' : normalizeCategory(route.searchParams.get('category') || ''));
 
   useLayoutEffect(() => setMenuOpen(false), [route]);
   useEffect(() => {
@@ -51,7 +56,8 @@ export const SiteNavigation = memo(({ route, navigate, article, view }: Props) =
     <aside id="sidebar" className={`sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="资料库导航">
       <div className="sidebar-label">LIBRARY <span>{counts.questions} 题 · {counts.notes} 笔记</span></div>
       <nav className="section-nav" aria-label="资料库入口">
-        {sections.map(([key, title]) => <Link key={key} href={`?view=${key}`} navigate={navigate}
+        {sections.map(([key, title]) => <Link key={key} href={key === 'network' ? learningPathHref(networkPath) : `?view=${key}`} navigate={navigate}
+          aria-current={section === key ? 'page' : undefined}
           className={section === key ? 'section-link active' : 'section-link'}>{title}</Link>)}
       </nav>
       <div className="sidebar-label category-label">按分类浏览</div>

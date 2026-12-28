@@ -3,6 +3,17 @@ export type LearningPathDefinition = {
   steps: readonly { key: string; stage: string; goal: string }[];
 };
 
+export const networkPath: LearningPathDefinition = {
+  id: 'home-network', subject: '网络知识', title: '网络知识',
+  description: '从一张家庭网络图出发，依次排查手机看不到监控、电视播放卡顿和电脑有线降速三个问题。',
+  steps: [
+    { key: 'a:network-basics', stage: '画出网络拓扑', goal: '区分局域网和外网，判断两台设备通信是否需要经过网关。' },
+    { key: 'a:network-monitoring', stage: '定位监控故障', goal: '沿本地录像和远程预览两条链路，解释为什么能 Ping 通却没有画面。' },
+    { key: 'a:network-media', stage: '排查影音卡顿', goal: '对比文件共享、直接播放和转码，用局域网测速区分网络与解码瓶颈。' },
+    { key: 'a:network-repair', stage: '验证物理链路', goal: '读懂协商速率和错误计数，用分段替换法定位千兆降到百兆的原因。' },
+  ],
+};
+
 export const learningPaths: readonly LearningPathDefinition[] = [{
   id: 'react-basics', subject: 'React', title: 'React 基础学习路径',
   description: '适合已经接触 JavaScript、想理清 React 状态与 Hooks 的你。用题目、原理笔记与代码实践串起关键概念。',
@@ -50,7 +61,7 @@ export const learningPaths: readonly LearningPathDefinition[] = [{
     { key: 'q:477', stage: '调度 · 恰好接 K 单', goal: '把最多接两单改成必须接两单，用一个亏损订单检查初值，再倒推任务编号。' },
     { key: 'q:478', stage: '调度 · 最少机器', goal: '现在 7 单都要做。手算时刻 4 的释放和分配顺序，用峰值并发证明机器数已经最少。' },
   ],
-}];
+}, networkPath];
 
 export const findLearningPath = (id: string | null) => learningPaths.find(path => path.id === id);
 export const learningPathHref = (path: LearningPathDefinition) => `?view=learning&path=${path.id}`;
