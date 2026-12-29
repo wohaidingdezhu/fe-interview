@@ -23,8 +23,10 @@ test('静态预渲染保留真实正文与分享元信息，排除草稿且可�
     const full={id:'visible',title:'标题 <script>',description:'描述 "内容"',category:'JS',tags:[],addedAt:'2026-10-09',status:'published',quality:'complete',sources:['https://example.com'],technologyVersion:'ES2024',content:'这是完整的公开正文，包含详细概念解释、使用方法、适用场景以及注意事项等知识。'};
     const draft={...full,id:'secret',status:'draft',content:'PRIVATE_SENTINEL'};
     const run=articles=>prerender({output,library:{articles,resources:[]},siteURL:'https://example.com/notes/',renderArticle:a=>`<p>${a.content}</p><a href="#q1">定位</a><a href="?article=visible#q1">链接</a>`});
-    await run([full,{...full,id:'removed'}]);
-    assert.deepEqual((await readdir(join(output,'articles'))).sort(),['removed','visible']);
+    await run([full,{...full,id:'network-media',category:'网络'}]);
+    assert.deepEqual((await readdir(join(output,'articles'))).sort(),['network-media','visible']);
+    const network = await readFile(join(output,'articles/network-media/index.html'),'utf8');
+    assert.match(network, /href="\?view=learning&amp;path=home-network">网络知识<\/a>/);
     await run([full,draft]);await run([full,draft]);
     const html=await readFile(join(output,'articles/visible/index.html'),'utf8');
     assert.match(html,/完整的公开正文/);assert.match(html,/<base href="\.\.\/\.\.\/">/);

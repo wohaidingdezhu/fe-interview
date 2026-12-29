@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { orderNetworkEntries } from '../src/article-navigation.ts';
 import { parseMarkdown } from './markdown.mjs';
 import { inspectQuestions, questionPublicationFor } from './publication.mjs';
 function assetPath(prefix, value) { return `${prefix}-${createHash('sha256').update(value).digest('hex').slice(0, 16)}.json`; }
@@ -44,6 +45,8 @@ export function contentAssets(library) {
       anchor: `q${question.number}`, text: plainText(`${prefix}\n${question.raw}`),
     })) : [{ id: article.id, title: article.title, aliases: article.aliases ?? [], text: plainText(`${prefix}\n${article.content}`) }];
   });
+  // 搜索按相关性稳定排序，同分时沿用索引顺序。
+  orderNetworkEntries(documents);
   const source = JSON.stringify(documents), searchPath = assetPath('search/index', source);
   assets.push({ fileName: searchPath, source });
   const questions = inspected.flatMap(({ article, questions: entries }) => entries.map(question => ({

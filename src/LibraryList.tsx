@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { articles, useSearchIndex } from './content';
+import { orderSameDayArticles } from './article-navigation';
 import { filterItems, type ListItem } from './data-utils';
 import { searchDocuments, searchSnippet } from './search-utils';
 import { normalizeCategory } from './categories';
@@ -29,7 +30,7 @@ export const LibraryList = ({ params, navigate, onListReady }: Props) => {
   const sort = ['newest', 'oldest', 'title'].includes(requestedSort) ? requestedSort : query.trim() ? 'relevance' : 'newest';
   const pageSize = [6, 12, 24].includes(Number(params.get('size'))) ? Number(params.get('size')) : 6;
   const matchedItems = matches ? items.filter(item => matches.has(item.id)).sort((a, b) => matches.get(a.id)!.rank - matches.get(b.id)!.rank) : items;
-  const result = filterItems(matchedItems, { query: '', category, tags: selectedTags, type, maintenance, sort, page: Number(params.get('page')) || 1, pageSize });
+  const result = filterItems(matchedItems, { query: '', category, tags: selectedTags, type, maintenance, sort, page: Number(params.get('page')) || 1, pageSize }, orderSameDayArticles);
   const categories = [...new Set(items.map((item) => item.category))];
   const types = [...new Set(items.map((item) => item.type))];
   const tags = [...new Set(items.flatMap((item) => item.tags))].sort((a, b) => a.localeCompare(b, 'zh-CN'));

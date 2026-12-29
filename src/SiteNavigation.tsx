@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { articles } from './content';
+import { articleSection } from './article-navigation';
 import { learningPathHref, networkPath } from './learning-paths';
 import { HeaderSearch } from './HeaderSearch';
 import { normalizeCategory } from './categories';
@@ -9,7 +10,7 @@ import type { ArticleMetadata } from './data-utils';
 
 const sections = [
   ['home', '首页'], ['questions', '全部题目'], ['notes', '专题与笔记'],
-  ['network', '网络知识'], ['resources', '相关资料'], ['learning', '我的学习'],
+  ['network', networkPath.title], ['resources', '相关资料'], ['learning', '我的学习'],
 ] as const;
 const counts = libraryCounts(articles, []);
 type Props = { route: URL; navigate: Navigate; article?: ArticleMetadata; view: LibraryView | 'article' };
@@ -17,11 +18,8 @@ type Props = { route: URL; navigate: Navigate; article?: ArticleMetadata; view: 
 export const SiteNavigation = memo(({ route, navigate, article, view }: Props) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const inNetwork = article
-    ? networkPath.steps.some(step => step.key === `a:${article.id}`)
-    : view === 'learning' && route.searchParams.get('path') === networkPath.id;
-  const articleSection = article?.section === 'resources' ? 'resources' : 'notes';
-  const section = inNetwork ? 'network' : view === 'article' ? articleSection : view;
+  const inNetwork = view === 'learning' && route.searchParams.get('path') === networkPath.id;
+  const section = article ? articleSection(article) : inNetwork ? 'network' : view;
   const categoryView = section === 'resources' ? 'resources' : section === 'questions' || section === 'home' ? 'questions' : 'notes';
   const categories = new Map<string, { count: number; questions: number }>();
   for (const item of articles) {

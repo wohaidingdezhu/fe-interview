@@ -161,7 +161,7 @@ export type ListItem = {
   questionCount?: number; publishedQuestionCount?: number;
 };
 export type Filters = { query: string; category: string; tags: string[]; type: string; sort: string; page: number; pageSize: number; maintenance?: string };
-export const filterItems = (items: ListItem[], filters: Filters) => {
+export const filterItems = (items: ListItem[], filters: Filters, orderDateTies?: (items: ListItem[]) => void) => {
   const terms = filters.query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
   const matching = items.filter((item) => {
     const searchable = `${item.title} ${item.description} ${item.source} ${item.category} ${item.tags.join(' ')} ${item.content || ''}`.toLocaleLowerCase();
@@ -179,6 +179,7 @@ export const filterItems = (items: ListItem[], filters: Filters) => {
     ? a.title.localeCompare(b.title, 'zh-CN')
     : filters.sort === 'oldest' ? a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id)
       : b.addedAt.localeCompare(a.addedAt) || a.id.localeCompare(b.id));
+  if (filters.sort === 'oldest' || filters.sort === 'newest') orderDateTies?.(matching);
   const pageSize = Math.max(1, Math.floor(filters.pageSize) || 12);
   const pages = Math.max(1, Math.ceil(matching.length / pageSize));
   const page = Math.min(pages, Math.max(1, Math.floor(filters.page) || 1));

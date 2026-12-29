@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
+import { articleBreadcrumbs } from '../src/article-navigation.ts';
 import { readLibrary } from './library.mjs';
 import { selectPublished, inspectQuestions } from './publication.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -39,12 +40,13 @@ export async function prerender({ output = join(root, 'dist'), library, siteURL,
     const questionCount = library.articles.reduce((sum,a) => sum + inspectQuestions(a).length,0);
     for (const article of library.articles) {
       const path = `articles/${article.id}/`, url = new URL(path, base).href;
-      const section = article.section === 'resources' ? 'resources' : 'notes', sectionTitle = section === 'resources' ? '相关资料' : '专题与笔记';
+      const breadcrumbs = articleBreadcrumbs(article)
+        .map(({ href, title }) => `<a href="${escape(href)}">${escape(title)}</a><span>/</span>`).join('');
       // 旧 ?article 链接转换为静态路径，锚点只指向当前文章，不受 base 元素影响。
       let rendered = await renderArticle(article);
       rendered = rendered.replace(/href="\?article=([a-z0-9-]+)(#[^"]*)?"/g, (_m,id,hash='') => `href="articles/${id}/${hash}"`)
         .replace(/href="#([^"]+)"/g, (_m,hash) => `href="${path}#${hash}"`);
-      const html = `<header class="header"><a class="brand" href="./">前端资料库</a><a href="?view=questions">全部题目</a></header><main class="static-reader"><nav class="breadcrumb" aria-label="面包屑"><a href="?view=${section}">${sectionTitle}</a><span>/</span><a href="?view=${section}&category=${encodeURIComponent(article.category)}">${escape(article.category)}</a><span>/</span><b aria-current="page">${escape(article.title)}</b></nav><h1>${escape(article.title)}</h1><p class="description">${escape(article.description)}</p>${rendered}<nav class="static-related">${(article.related || []).map(id => { const related=library.articles.find(a=>a.id===id); return related ? `<a href="articles/${id}/">${escape(related.title)}</a>` : ''; }).join('')}</nav></main>`;
+      const html = `<header class="header"><a class="brand" href="./">前端资料库</a><a href="?view=questions">全部题目</a></header><main class="static-reader"><nav class="breadcrumb" aria-label="面包屑">${breadcrumbs}<b aria-current="page">${escape(article.title)}</b></nav><h1>${escape(article.title)}</h1><p class="description">${escape(article.description)}</p>${rendered}<nav class="static-related">${(article.related || []).map(id => { const related=library.articles.find(a=>a.id===id); return related ? `<a href="articles/${id}/">${escape(related.title)}</a>` : ''; }).join('')}</nav></main>`;
       const data = { '@context':'https://schema.org', '@type':'Article', headline:article.title, description:article.description, url, inLanguage:'zh-CN', datePublished:article.addedAt, dateModified:article.updatedAt || article.reviewedAt || article.addedAt };
       await mkdir(join(outputRoot,path),{recursive:true});
       await writeFile(join(outputRoot,path,'index.html'),page(html,metadata(`${article.title} · ${site.name}`,article.description,url,data),'../../'));

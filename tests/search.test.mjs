@@ -3,7 +3,27 @@ import assert from 'node:assert/strict';
 import { contentAssets } from '../scripts/content-assets.mjs';
 import { searchDocuments, searchHits, searchSnippet } from '../src/search-utils.ts';
 import { exactQuestionNumber, questionPage } from '../src/library-utils.ts';
+import { orderSameDayArticles } from '../src/article-navigation.ts';
 import { filterItems } from '../src/data-utils.ts';
+
+test('专栏只调整同分或同日条目，保留其他命中、标题排序和分页边界', () => {
+  const articles = ['network-repair', 'network-metric', 'network-media', 'network-monitoring', 'network-basics']
+    .map((id, index) => ({
+      id, title: index === 2 ? '网络知识' : String(index), category: '网络', tags: [], aliases: ['网络知识'],
+      description: '', content: '示例', addedAt: index === 4 ? '2026-12-27' : '2026-12-28',
+    }));
+  const { catalog, assets } = contentAssets({ articles });
+  const docs = JSON.parse(assets.find(asset => asset.fileName === catalog.searchPath).source);
+  assert.deepEqual(searchHits(docs, '网络知识').map(hit => hit.id),
+    ['network-media', 'network-basics', 'network-metric', 'network-monitoring', 'network-repair']);
+  const filters = { query: '', category: '', tags: [], type: '', sort: 'newest', page: 1, pageSize: 2 };
+  const ids = options => filterItems(articles, { ...filters, ...options }, orderSameDayArticles).items.map(item => item.id);
+  assert.deepEqual(ids({}), ['network-monitoring', 'network-metric']);
+  assert.deepEqual(ids({ page: 2 }), ['network-media', 'network-repair']);
+  assert.deepEqual(ids({ sort: 'oldest' }), ['network-basics', 'network-monitoring']);
+  assert.deepEqual(ids({ sort: 'title' }), ['network-repair', 'network-metric']);
+  assert.equal(articles[0].id, 'network-repair');
+});
 
 test('目录不携带正文，正文变更只改变对应资产地址；搜索保留正文关键词', () => {
   const article = { id: 'test', title: 'React 笔记', category: '框架', tags: ['性能'], aliases: ['状态管理快照', '旧闭包'], description: '介绍', content: '## 依赖\n介绍 AbortController 与取消请求。' };

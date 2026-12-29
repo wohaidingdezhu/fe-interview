@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { articles } from './content';
+import { articleSection, groupArticles } from './article-navigation';
 import { ArticleHeader } from './ArticleHeader';
 import { ReaderBoundary } from './ReaderBoundary';
 import { LearningControls } from './LearningControls';
@@ -61,8 +62,9 @@ export const ArticleReader = ({ article, reader, navigate, learning, hash, quest
   </>;
 };
 
+const articleGroups = groupArticles(articles);
 const ArticleNavigation = ({ article, navigate }: Pick<Props, 'article' | 'navigate'>) => {
-  const siblings = articles.filter(item => (item.section === 'resources') === (article.section === 'resources'));
+  const siblings = articleGroups[articleSection(article)];
   const index = siblings.findIndex(item => item.id === article.id);
   const previous = siblings[index - 1], next = siblings[index + 1];
   const related = article.related.map(id => articles.find(item => item.id === id)).filter(item => item !== undefined);
