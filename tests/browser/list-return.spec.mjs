@@ -97,6 +97,33 @@ test('原条目移出筛选范围时，返回列表顶部且保留筛选', async
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
+const retryCases = [
+  { name: '题库', source: 'questions&q=Q5', retry: '重试' },
+  { name: '笔记搜索', source: 'notes&collection=notes&q=网络知识&sort=title', retry: '重试搜索', index: true },
+  { name: '我的学习', source: 'learning&filter=unread&kind=questions&q=Q5', retry: '重试题目目录' },
+  { name: '学习路径', source: 'learning&path=react-basics', retry: '重试路径内容', anchor: '#q206' },
+];
+
+for (const entry of retryCases) test(`返回${entry.name}加载失败可直接键盘重试并恢复原条目`, async ({ page }) => {
+  await page.goto('/?view=' + entry.source);
+  const listURL = page.url();
+  const item = page.locator('main a[data-list-entry]' + (entry.anchor ? `[href$="${entry.anchor}"]` : '')).first();
+  await expect(item).toBeVisible();
+  const href = await item.getAttribute('href');
+  await item.click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const asset = entry.index ? '**/search/index-*.json' : '**/content/questions-*.json';
+  await page.route(asset, route => route.fulfill({ status: 503, body: 'Unavailable' }), { times: 1 });
+  await page.getByRole('link', { name: '← 返回原列表', exact: true }).click();
+  const retry = page.getByRole('button', { name: entry.retry, exact: true });
+  await expect(retry).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(item).toHaveAttribute('href', href);
+  await expect(item).toBeFocused();
+  await expect(item).toBeInViewport();
+  await expect(page).toHaveURL(listURL);
+});
+
 test('返回时目录尚未加载，完成后不抢用户已移到搜索框的焦点', async ({ page }) => {
   await page.goto('/?view=questions&q=Q5');
   const item = page.locator('.question-list h2 a');

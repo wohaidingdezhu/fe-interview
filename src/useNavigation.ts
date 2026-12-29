@@ -12,8 +12,11 @@ export const useNavigation = () => {
     if (window.location.href !== pending.href || (document.activeElement !== pending.previousFocus && document.activeElement !== document.body)) return;
     const main = document.getElementById('main');
     const entry = Array.from(main?.querySelectorAll<HTMLAnchorElement>('a[data-list-entry]') ?? []).find(link => link.getAttribute('href') === pending.entry);
-    (entry ?? main)?.focus({ preventScroll: true });
-    if (entry) entry.scrollIntoView({ block: 'center', behavior: 'instant' });
+    // 加载失败时条目可能只是暂时缺失。重试后仍恢复原链接，用户主动移开焦点则放弃恢复。
+    const target = entry ?? main?.querySelector<HTMLButtonElement>('button[data-list-retry]');
+    if (!entry && target) listFocus.current = { ...pending, previousFocus: target };
+    (target ?? main)?.focus({ preventScroll: true });
+    if (target) target.scrollIntoView({ block: 'center', behavior: 'instant' });
     else window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
   const navigate = useCallback((href: string, replace = false, source?: HTMLAnchorElement) => {

@@ -72,7 +72,7 @@ export const LibraryList = ({ params, navigate, onListReady }: Props) => {
       {selectedTags.length > 0 && <div className="selected-tags" aria-label="已选标签"><span>已选</span>{selectedTags.map((tag) => <button key={tag} className="tag selected" aria-label={`移除标签 ${tag}`} onClick={() => toggleTag(tag)}>{tag} <span aria-hidden="true">×</span></button>)}</div>}
     </section>
     <div className="list-summary"><span role="status">{search.loading ? '正在搜索正文…' : search.error ? '搜索暂时不可用，请重试' : <>共找到 <strong>{result.total}</strong> 篇内容</>}</span>{hasFilters && <button className="text-button" onClick={() => { navigate(resetHref); searchRef.current?.focus(); }}>清除筛选 ×</button>}<label>每页<select aria-label="每页条数" value={pageSize} onChange={(event) => update('size', event.target.value)}>{[6,12,24].map((size) => <option key={size} value={size}>{size} 条</option>)}</select></label></div>
-    {search.error && <p role="alert">{search.error}<button className="text-button" onClick={search.retry}>重试搜索</button></p>}
+    {search.error && <p role="alert">{search.error}<button data-list-retry="" className="text-button" onClick={search.retry}>重试搜索</button></p>}
     <div className="resource-list">{result.items.map((item) => {
       const match = matches?.get(item.id);
       const question = match?.question;

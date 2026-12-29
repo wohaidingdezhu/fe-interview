@@ -92,7 +92,7 @@ export const LearningPage = ({ learning, navigate, params, startStudy, study, on
       <label>每页数量<select aria-label="学习记录每页数量" value={result.size} onChange={event => update('size', event.target.value)}>{[12, 24, 48].map(size => <option key={size} value={size}>{size} 条</option>)}</select></label>
     </section>
     <div className="learning-feedback"><p ref={feedback} tabIndex={-1} role="status" className="backup-message">{message}</p>{undo && <button onClick={undoBatch}>撤销上次批量标记</button>}</div>
-    {catalog.error && <p role="alert">{catalog.error}<button onClick={catalog.retry}>重试题目目录</button></p>}
+    {catalog.error && <p role="alert">{catalog.error}<button data-list-retry="" onClick={catalog.retry}>重试题目目录</button></p>}
     {catalog.loading && <p role="status">正在加载题目目录…</p>}
     {catalogReady && <><div className="list-summary"><span role="status">共找到 {result.total} 条内容</span>{(query || result.category || result.kind) && <button className="text-button" onClick={() => { const next = new URLSearchParams(params); for (const key of ['q', 'category', 'kind', 'page']) next.delete(key); next.set('view', 'learning'); navigate(`?${next}`); searchRef.current?.focus(); }}>清除筛选 ×</button>}</div>
       {!!result.total && <section ref={actions} tabIndex={-1} className="learning-actions" aria-label="学习与批量标记">

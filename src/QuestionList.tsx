@@ -42,7 +42,7 @@ export const QuestionList = ({ params, navigate, learning, study, startStudy, on
         <option value="number-desc">题号从大到小</option>
       </select></label>
     </div></section>
-    {(catalog.error || search.error) && <p role="alert">{catalog.error || search.error}<button onClick={catalog.error ? catalog.retry : search.retry}>重试</button></p>}
+    {(catalog.error || search.error) && <p role="alert">{catalog.error || search.error}<button data-list-retry="" onClick={catalog.error ? catalog.retry : search.retry}>重试</button></p>}
     {learning.error && <p role="alert">{learning.error}</p>}
     <div className="list-summary"><span role="status">{catalog.loading || search.loading ? '正在检索题目…' : catalog.error || search.error ? '检索暂不可用，请重试。' : `共找到 ${result.total} 道题`}</span>{(query || category || tag || progress) && <button className="text-button" onClick={resetFilters}>清除筛选 ×</button>}
       <label>每页<select value={result.size} onChange={event => update('size', event.target.value)}>{[12,24,48].map(size => <option key={size} value={size}>{size} 道</option>)}</select></label>

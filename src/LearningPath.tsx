@@ -31,7 +31,7 @@ export const LearningPath = ({ path, learning, study, navigate, startStudy, onLi
     <p className="description">{path.description} 共 {steps.length} 步。</p>
     {study.session && <StudyResumeCard study={study} learning={learning} navigate={navigate} />}
     {catalog.loading && <p role="status">正在加载路径内容…</p>}
-    {catalog.error && <p role="alert">{catalog.error}<button onClick={catalog.retry}>重试路径内容</button></p>}
+    {catalog.error && <p role="alert">{catalog.error}<button data-list-retry="" onClick={catalog.retry}>重试路径内容</button></p>}
     {!catalog.loading && !catalog.error && !ready && <p role="alert">部分路径内容暂不可用，请先阅读可用内容，完整清单暂不能开始。</p>}
     {ready && <div className="path-progress"><p role="status">共 {counts.total} 步 · 已读 {counts.read} · 待复习 {counts.review} · 未读 {counts.unread}</p><progress aria-label={`${path.subject} 路径已读进度`} value={counts.read} max={counts.total} /></div>}
     {ready && counts.read === counts.total && <p className="path-note" role="status">这条路径已全部标记已读。可以重新学习全部步骤，或将需要重看的步骤标为待复习。</p>}
