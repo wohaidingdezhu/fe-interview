@@ -1,5 +1,50 @@
 import { test, expect } from '@playwright/test';
 
+test('全局搜索等待索引或加载失败时回车留在原页，方向键可以选择重试', async ({ page }) => {
+  const pending = Promise.withResolvers();
+  await page.route('**/search/index-*.json', async route => {
+    await pending.promise;
+    await route.fulfill({ status: 503, body: 'Unavailable' });
+  }, { times: 1 });
+  await page.goto('/?view=learning&path=home-network');
+  const input = page.getByRole('searchbox', { name: '搜索题目和笔记' });
+  const results = page.locator('.search-results');
+  await input.fill('词法作用域');
+  await expect(results.getByRole('status')).toContainText('正在搜索');
+  try {
+    await input.press('Enter');
+    await expect(input).toBeFocused();
+    await expect(page).toHaveURL(/path=home-network$/);
+  } finally {
+    pending.resolve();
+  }
+  await expect(results.getByRole('alert')).toContainText('503');
+  await input.press('Enter');
+  await expect(input).toHaveValue('词法作用域');
+  await input.press('ArrowDown');
+  await expect(results.getByRole('button', { name: '重试搜索' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(results.locator(':scope > a').first()).toHaveAttribute('href', '?article=closure');
+  await expect(input).toBeFocused();
+  await input.press('Enter');
+  await expect(page).toHaveURL(/article=closure$/);
+});
+
+test('题号无匹配时回车保留输入，仍可主动选择列表入口', async ({ page }) => {
+  await page.goto('/');
+  const input = page.getByRole('searchbox', { name: '搜索题目和笔记' });
+  await input.fill('Q999999');
+  await expect(page.locator('.search-results')).toContainText('没有找到相关内容');
+  await input.press('Enter');
+  await expect(input).toHaveValue('Q999999');
+  await expect(input).toBeFocused();
+  await input.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('link', { name: '查看全部题目结果 →' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/view=questions&q=Q999999$/);
+});
+
 test('精确题号目录加载失败可重试，保留关键词并恢复键盘选择', async ({ page }, testInfo) => {
   let requests = 0;
   await page.route('**/content/questions-*.json', route => {

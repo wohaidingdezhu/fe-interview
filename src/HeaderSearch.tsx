@@ -43,20 +43,27 @@ export const HeaderSearch = memo(({ route, navigate }: { route: URL; navigate: N
     if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false);
   }} onKeyDown={(event) => {
     if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Enter' && event.target === searchRef.current && searchOpen && query.trim()) {
+      event.preventDefault();
+      // 输入框回车只打开首条命中，重试和底部列表入口需要先主动选中。
+      event.currentTarget.querySelector<HTMLAnchorElement>('[data-search-hit]')?.click();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     if (event.key === 'ArrowDown' && !searchOpen && query.trim()) { event.preventDefault(); setSearchOpen(true); return; }
-    const links = [...searchWrapRef.current?.querySelectorAll<HTMLAnchorElement>('.search-results a') ?? []];
-    if (!links.length) return;
-    const index = links.indexOf(document.activeElement as HTMLAnchorElement);
-    if (event.key === 'ArrowDown') { event.preventDefault(); links[Math.min(index + 1, links.length - 1)]?.focus(); }
-    if (event.key === 'ArrowUp') { event.preventDefault(); (index <= 0 ? searchRef.current : links[index - 1])?.focus(); }
-    if (event.key === 'Enter' && event.target === searchRef.current) { event.preventDefault(); links[0]?.click(); }
+    const actions = [...event.currentTarget.querySelectorAll<HTMLElement>('.search-results a, .search-results button')];
+    if (!actions.length) return;
+    event.preventDefault();
+    const index = actions.findIndex(action => action === event.target);
+    if (event.key === 'ArrowDown') actions[Math.min(index + 1, actions.length - 1)]?.focus();
+    else (index <= 0 ? searchRef.current : actions[index - 1])?.focus();
   }}><span className="search-icon" aria-hidden="true">⌕</span><input ref={searchRef} type="search" onClick={() => setSearchOpen(true)} aria-label="搜索题目和笔记" aria-describedby="search-help" placeholder="搜索题号（如 Q134）、知识点、笔记…" value={query} onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }} /><span id="search-help" className="sr-only">输入关键词后，用上下方向键选择结果，回车打开，Escape 关闭。</span><kbd>⌘ K</kbd>
     {searchOpen && query.trim() && <div className="search-results" aria-label="搜索结果" onMouseDown={event => {
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>('a, button') : null;
       // Safari 点击链接或按钮不一定转移焦点，避免输入框先失焦并卸载结果。
       if (event.button === 0 && target) { event.preventDefault(); target.focus({ preventScroll: true }); }
     }}><div className="result-count" role="status">{search.loading ? '正在搜索题目和笔记…' : search.error ? '搜索暂时不可用' : `${results?.total ?? searchResults.length} 个知识结果`}</div>
-      {searchResults.map((item) => <Link key={item.href} href={item.href} navigate={navigate}><small>{item.questionNumber ? '题目' : item.section === 'resources' ? '资料' : '笔记'} · {item.category}</small><strong>{item.title}</strong><span>{item.snippet}</span></Link>)}
+      {searchResults.map((item) => <Link key={item.href} data-search-hit="" href={item.href} navigate={navigate}><small>{item.questionNumber ? '题目' : item.section === 'resources' ? '资料' : '笔记'} · {item.category}</small><strong>{item.title}</strong><span>{item.snippet}</span></Link>)}
       {search.error && <p role="alert">{search.error}<button onClick={() => { searchRef.current?.focus({ preventScroll: true }); search.retry(); }}>重试搜索</button></p>}
       {!search.loading && !search.error && !searchResults.length && <p>没有找到相关内容，试试“React”或“性能”。</p>}
       <div className="search-all">{link(`?view=notes&q=${encodeURIComponent(query)}`, '查看专题与笔记 →')}{link(`?view=questions&q=${encodeURIComponent(query)}`, '查看全部题目结果 →')}{link(`?view=resources&q=${encodeURIComponent(query)}`, '查看相关资料 →')}</div>
