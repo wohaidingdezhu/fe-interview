@@ -77,14 +77,37 @@ jobs:
         with:
           name: browser-test-build
           path: dist
-      - run: npx playwright install --with-deps ${{ startsWith(matrix.project, 'chromium') && 'chromium' || 'webkit' }}
+      - name: Install Playwright and system dependencies
+        id: install
+        timeout-minutes: 7
+        env:
+          BROWSER: ${{ startsWith(matrix.project, 'chromium') && 'chromium' || 'webkit' }}
+        run: |
+          # 限制每次安装耗时，给临时镜像故障一次恢复机会。后面的测试独立执行。
+          for attempt in 1 2; do
+            if timeout --kill-after=15s 3m npx playwright install --with-deps "$BROWSER"; then
+              exit 0
+            else
+              status=$?
+            fi
+            reason="exited with status $status"
+            if [ "$status" = 124 ]; then
+              reason="exceeded the 3-minute limit"
+            fi
+            if [ "$attempt" = 2 ]; then
+              echo "::error::$BROWSER installation $reason on the second attempt. Browser tests did not start."
+              exit "$status"
+            fi
+            echo "::warning::$BROWSER installation $reason. Retrying once in 5 seconds."
+            sleep 5
+          done
       - name: Verify WebKit save recovery
         if: matrix.project == 'webkit' && matrix.shard == 1
         run: npx playwright test tests/browser/save-retry.spec.mjs --project=webkit --grep '连续学习重试|已排队'
       - name: Browser regression
         run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total }}
       - name: Browser failure report
-        if: failure()
+        if: failure() && steps.install.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: browser-failure-report-${{ matrix.project }}-${{ matrix.shard }}
