@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { articleIdFromLocation } from './library-utils';
-import { navigationListReturn, readListReturn } from './list-return';
+import { navigationListReturn, readListReturn, type ListReturn } from './list-return';
+
+const listFocusFor = (target: URL, returning?: ListReturn, fromHistory = false) =>
+  returning?.entry && returning.href === target.search
+    ? { href: target.href, entry: returning.entry, previousFocus: document.activeElement, fromHistory }
+    : undefined;
 
 export const useNavigation = () => {
   const [route, setRoute] = useState(() => new URL(window.location.href));
-  const listFocus = useRef<{ href: string; entry: string; previousFocus: Element | null } | undefined>(undefined);
+  const listFocus = useRef<ReturnType<typeof listFocusFor>>(undefined);
   const onListReady = useCallback(() => {
     const pending = listFocus.current;
     if (!pending) return;
@@ -15,9 +20,16 @@ export const useNavigation = () => {
     // 加载失败时条目可能只是暂时缺失。重试后仍恢复原链接，用户主动移开焦点则放弃恢复。
     const target = entry ?? main?.querySelector<HTMLButtonElement>('button[data-list-retry]');
     if (!entry && target) listFocus.current = { ...pending, previousFocus: target };
-    (target ?? main)?.focus({ preventScroll: true });
-    if (target) target.scrollIntoView({ block: 'center', behavior: 'instant' });
-    else window.scrollTo({ top: 0, behavior: 'instant' });
+    const focus = target ?? main;
+    focus?.focus({ preventScroll: true });
+    const scroll = () => {
+      if (window.location.href !== pending.href || document.activeElement !== focus) return;
+      if (target) target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    // 历史导航的原生滚动恢复可能持续到首帧，等列表绘制过一次再对齐焦点。
+    if (pending.fromHistory) requestAnimationFrame(() => requestAnimationFrame(scroll));
+    else scroll();
   }, []);
   const navigate = useCallback((href: string, replace = false, source?: HTMLAnchorElement) => {
     const previousFocus = document.activeElement;
@@ -31,10 +43,16 @@ export const useNavigation = () => {
       || paginatesList
       || previous.searchParams.get('path') !== target.searchParams.get('path');
     const returning = source?.hasAttribute('data-list-return') ? readListReturn(window.history.state) : undefined;
-    const restore = !replace && returning?.entry && returning.href === target.search ? { href: target.href, entry: returning.entry, previousFocus } : undefined;
+    const restore = replace ? undefined : listFocusFor(target, returning);
     listFocus.current = restore;
-    const listReturn = navigationListReturn(previous, target, window.history.state, source?.hasAttribute('data-list-entry') ? href : undefined);
-    window.history[replace ? 'replaceState' : 'pushState'](listReturn ? { listReturn: listReturn.href, listEntry: listReturn.entry } : {}, '', target);
+    const entry = source?.hasAttribute('data-list-entry') ? href : undefined;
+    const context = restore ? returning : navigationListReturn(previous, target, window.history.state, entry);
+    const state = context ? { listReturn: context.href, listEntry: context.entry } : {};
+    // 浏览器后退只能读到目标历史记录，离开列表前在该条记录上保存入口。
+    if (!replace && entry && context?.entry) {
+      window.history.replaceState({ ...window.history.state, ...state }, '');
+    }
+    window.history[replace ? 'replaceState' : 'pushState'](state, '', target);
     setRoute(new URL(window.location.href));
     if (!replace && !window.location.hash) {
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -54,12 +72,22 @@ export const useNavigation = () => {
     }
   }, []);
   useEffect(() => {
-    const onPopState = () => { listFocus.current = undefined; setRoute(new URL(window.location.href)); };
+    const onPopState = (event: PopStateEvent) => {
+      const target = new URL(window.location.href);
+      listFocus.current = listFocusFor(target, readListReturn(event.state), true);
+      setRoute(target);
+    };
+    // 从题号锚点后退会紧接着触发 hashchange，不能清掉仍在等列表加载的焦点。
+    const onHashChange = () => {
+      const target = new URL(window.location.href);
+      if (listFocus.current?.href !== target.href) listFocus.current = undefined;
+      setRoute(current => current.href === target.href ? current : target);
+    };
     window.addEventListener('popstate', onPopState);
-    window.addEventListener('hashchange', onPopState);
+    window.addEventListener('hashchange', onHashChange);
     return () => {
       window.removeEventListener('popstate', onPopState);
-      window.removeEventListener('hashchange', onPopState);
+      window.removeEventListener('hashchange', onHashChange);
     };
   }, []);
   return { route, navigate, onListReady };

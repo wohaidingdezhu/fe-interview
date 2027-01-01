@@ -39,6 +39,35 @@ test('各列表打开正文后可恢复筛选、排序和分页，刷新与浏�
   }
 });
 
+for (const source of ['learning&path=home-network', 'questions&size=12&page=2']) {
+  test(`浏览器后退回到原条目，前进后再次后退仍可键盘继续（${source}）`, async ({ page }) => {
+    await page.goto('/?view=' + source);
+    const listURL = page.url();
+    const links = page.locator('main h2 a[data-list-entry]');
+    const item = links.last();
+    await item.focus();
+    await page.keyboard.press('Enter');
+    const back = page.getByRole('link', { name: '← 返回原列表', exact: true });
+    await expect(back).toBeVisible();
+    const articleURL = page.url();
+    await page.goBack();
+    await expect(page).toHaveURL(listURL);
+    await expect(item).toBeFocused();
+    await expect(item).toBeInViewport();
+    await page.goForward();
+    await expect(page).toHaveURL(articleURL);
+    await expect(back).toBeVisible();
+    await page.goBack();
+    await expect(item).toBeFocused();
+    await expect(item).toBeInViewport();
+    // 同一列表从另一条进入正文时，后退应回到刚刚选中的链接。
+    await links.first().click();
+    await expect(back).toBeVisible();
+    await page.goBack();
+    await expect(links.first()).toBeFocused();
+  });
+}
+
 test('正文锚点和继续阅读保留原列表，独立分享与直接访问不带筛选记录', async ({ page, context }) => {
   await page.goto('/?view=notes&q=闭包&sort=title', { waitUntil: 'domcontentloaded' });
   const expected = new URL(page.url()).search;
