@@ -11,7 +11,8 @@ import type { Study } from './useStudySession';
 
 export const LearningPath = ({ path, learning, study, navigate, startStudy, onListReady }: { path: LearningPathDefinition; learning: Learning; study: Study; navigate: Navigate; startStudy: StartStudy; onListReady?: () => void }) => {
   const catalog = useLearningCatalog(path.steps.some(step => step.key.startsWith('q:')));
-  useLayoutEffect(() => { if (!catalog.loading) onListReady?.(); }, [catalog.loading, onListReady]);
+  // 快速重试可能在同一批更新中完成，loading 未必出现变化。
+  useLayoutEffect(() => { if (!catalog.loading) onListReady?.(); }, [catalog.loading, catalog.error, catalog.targets, onListReady]);
   const [error, setError] = useState('');
   const targets = useMemo(() => new Map(catalog.targets.map(target => [target.key, target])), [catalog.targets]);
   const steps = path.steps.map(step => ({ ...step, target: targets.get(step.key) }));
