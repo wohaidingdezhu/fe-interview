@@ -77,15 +77,21 @@ jobs:
         with:
           name: browser-test-build
           path: dist
-      - name: Install Playwright and system dependencies
+      - name: Install system dependencies
+        id: install_deps
+        timeout-minutes: 12
+        env:
+          BROWSER: ${{ startsWith(matrix.project, 'chromium') && 'chromium' || 'webkit' }}
+        run: npx playwright install-deps "$BROWSER"
+      - name: Install Playwright browser
         id: install
         timeout-minutes: 7
         env:
           BROWSER: ${{ startsWith(matrix.project, 'chromium') && 'chromium' || 'webkit' }}
         run: |
-          # 限制每次安装耗时，给临时镜像故障一次恢复机会。后面的测试独立执行。
+          # 浏览器下载不涉及 sudo，可安全限时并在网络故障后重试。
           for attempt in 1 2; do
-            if timeout --kill-after=15s 3m npx playwright install --with-deps "$BROWSER"; then
+            if timeout --kill-after=15s 3m npx playwright install "$BROWSER"; then
               exit 0
             else
               status=$?
@@ -107,7 +113,7 @@ jobs:
       - name: Browser regression
         run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total }}
       - name: Browser failure report
-        if: failure() && steps.install.outcome == 'success'
+        if: failure() && steps.install_deps.outcome == 'success' && steps.install.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: browser-failure-report-${{ matrix.project }}-${{ matrix.shard }}

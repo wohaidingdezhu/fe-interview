@@ -249,7 +249,7 @@ npm run import:resources -- /tmp/resource.json --dry-run
 
 自动部署配置在 `.github/workflows/pages.yml`。推送到 `main` 或手动运行工作流时，安装 Node 24 和依赖，执行测试、类型检查和生产构建（包含内容校验），再将四种 Playwright 浏览器配置按耗时拆分并行回归；全部通过后部署 Pages。PR 运行相同检查，不部署。质量报告会出现在 Actions 运行摘要中；各浏览器的失败报告分别作为 artifact 保存 7 天；检查失败时保留上一次网站版本。
 
-如果部署中断，先看失败分组的步骤。每组安装 Playwright 和系统依赖时，单次限时 3 分钟，失败后等 5 秒再试一次，安装步骤总限时 7 分钟。两次都失败时，查看 `Install Playwright and system dependencies` 日志。此时浏览器测试尚未启动，没有测试报告。如果测试本身失败，工作流会直接报告失败，可下载对应分组的报告查看截图和 trace。
+如果部署中断，先看失败分组的步骤。系统依赖安装在 `Install system dependencies` 中执行，步骤限时 12 分钟。浏览器下载在 `Install Playwright browser` 中执行，单次限时 3 分钟，失败后等 5 秒再试一次，步骤总限时 7 分钟。安装失败时浏览器测试尚未启动，没有测试报告。如果测试本身失败，工作流会直接报告失败，可下载对应分组的报告查看截图和 trace。
 
 本地浏览器回归：首次运行 `npx playwright install chromium webkit`，然后运行 `npm run build && npm run test:e2e`。测试自动启动独立的 4186（生产预览）和 4187（开发模式）端口，使用隔离浏览器上下文，不读取日常学习记录。覆盖 Chromium、WebKit、手机 WebKit 视口及开发模式 StrictMode；报告位于 `.reports/browser-report/`，失败截图和 trace 位于 `.reports/browser-results/`。WebKit 自动测试不能代替真实 Safari 和手机虚拟键盘验收。
 
